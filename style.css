@@ -40,11 +40,20 @@ body { padding: 16px 16px 24px; }
 .header-content {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  padding-bottom: 12px;
   margin-bottom: 16px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.1);
 }
 
-h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+h1 { 
+  font-size: 24px; 
+  margin: 0 0 4px; 
+  font-weight: 700; 
+  letter-spacing: -0.5px;
+  /* Белый цвет для первой части */
+}
+
 h2 { font-size: 20px; margin: 8px 0 4px; font-weight: 600; }
 .subtitle { margin: 0; font-size: 13px; opacity: 0.6; }
 
@@ -369,7 +378,7 @@ body.light-theme .crypto-buy-banner:active {
 .search-input:focus { border-color: var(--accent); }
 .search-input::placeholder { color: var(--text-muted); opacity: 0.7; }
 
-/* --- Переключатели периодов и индексов --- */
+/* --- Переключатели --- */
 .period-switch, .index-type-switch {
   display: flex;
   gap: 6px;
