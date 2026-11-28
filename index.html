@@ -190,7 +190,7 @@
         <div id="cryptoList" class="list">
           <div class="stock-row" data-coin="bitcoin" style="cursor: pointer;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <img src="https://logoapi.sh/ticker/BTC.svg" style="width: 24px; height: 24px;" alt="BTC">
+              <img src="https://assets.coingecko.com/coins/images/1/small/bitcoin.png" style="width: 24px; height: 24px; border-radius: 50%;" alt="BTC">
               <div><div class="stock-ticker">Bitcoin (BTC)</div><div class="stock-name">Bitcoin</div></div>
             </div>
             <div class="stock-price" id="btcPriceList">—</div>
@@ -198,7 +198,7 @@
           </div>
           <div class="stock-row" data-coin="gram" style="cursor: pointer;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <img src="https://logoapi.sh/ticker/TON.svg" style="width: 24px; height: 24px;" alt="TON">
+              <img src="https://assets.coingecko.com/coins/images/17980/small/ton_symbol.png" style="width: 24px; height: 24px; border-radius: 50%;" alt="TON">
               <div><div class="stock-ticker">Gram (GRAM)</div><div class="stock-name">Gram (бывший TON)</div></div>
             </div>
             <div class="stock-price" id="tonPriceList">—</div>
@@ -206,7 +206,7 @@
           </div>
           <div class="stock-row" data-coin="ethereum" style="cursor: pointer;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <img src="https://logoapi.sh/ticker/ETH.svg" style="width: 24px; height: 24px;" alt="ETH">
+              <img src="https://assets.coingecko.com/coins/images/279/small/ethereum.png" style="width: 24px; height: 24px; border-radius: 50%;" alt="ETH">
               <div><div class="stock-ticker">Ethereum (ETH)</div><div class="stock-name">Ethereum</div></div>
             </div>
             <div class="stock-price" id="ethPriceList">—</div>
@@ -214,7 +214,7 @@
           </div>
           <div class="stock-row" data-coin="solana" style="cursor: pointer;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <img src="https://logoapi.sh/ticker/SOL.svg" style="width: 24px; height: 24px;" alt="SOL">
+              <img src="https://assets.coingecko.com/coins/images/4128/small/solana.png" style="width: 24px; height: 24px; border-radius: 50%;" alt="SOL">
               <div><div class="stock-ticker">Solana (SOL)</div><div class="stock-name">Solana</div></div>
             </div>
             <div class="stock-price" id="solPriceList">—</div>
@@ -230,7 +230,7 @@
           </div>
           <div class="stock-row" data-coin="bnb" style="cursor: pointer;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <img src="https://logoapi.sh/ticker/BNB.svg" style="width: 24px; height: 24px;" alt="BNB">
+              <img src="https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png" style="width: 24px; height: 24px; border-radius: 50%;" alt="BNB">
               <div><div class="stock-ticker">Binance Coin (BNB)</div><div class="stock-name">BNB</div></div>
             </div>
             <div class="stock-price" id="bnbPriceList">—</div>
@@ -313,6 +313,13 @@
         </div>
         <canvas id="indexDetailChart"></canvas>
         <p id="indexDetailStatus" class="status">Загрузка данных...</p>
+        
+        <div style="text-align: center; margin-top: 12px;">
+          <button class="hint-btn hidden" id="indexHintBtn" onclick="toggleHint('indexHintText')">Почему нет данных за сегодня?</button>
+          <div id="indexHintText" class="hint-text hidden">
+            Бесплатные API имеют задержку. Данные по индексам могут обновляться с задержкой или после закрытия торгов.
+          </div>
+        </div>
       </div>
     </section>
 
