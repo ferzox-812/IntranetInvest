@@ -169,7 +169,6 @@ document.querySelectorAll('.back-btn[data-back]').forEach(btn => btn.addEventLis
 // ============================================
 async function renderIndexList() {
   try {
-    // Загружаем S&P 500
     const sp500Data = await loadSP500History({ days: 3 });
     if (sp500Data.values.length > 0) {
       document.getElementById('sp500PriceList').textContent = sp500Data.values[sp500Data.values.length - 1].toFixed(2);
@@ -199,9 +198,6 @@ function openIndexView(indexType) {
   document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#indexDetailPeriods .period-btn[data-days="365"]')?.classList.add('active');
   
-  document.getElementById('indexDetailHintBtn').classList.add('hidden');
-  document.getElementById('indexDetailHintText').classList.add('hidden');
-
   document.getElementById('indexDetailView').classList.remove('hidden');
   renderIndexDetail(indexType, { days: 365 });
 }
@@ -215,26 +211,63 @@ function closeIndexView() {
 document.getElementById('indexDetailBack').addEventListener('click', closeIndexView);
 
 // ============================================
-// Акции (Список)
+// Иностранные акции (Топ-100 через Yahoo)
 // ============================================
+const TOP_STOCKS = [
+  { ticker: 'NVDA', name: 'NVIDIA' },
+  { ticker: 'AAPL', name: 'Apple' },
+  { ticker: 'GOOGL', name: 'Alphabet' },
+  { ticker: 'MSFT', name: 'Microsoft' },
+  { ticker: 'AMZN', name: 'Amazon' },
+  { ticker: 'AVGO', name: 'Broadcom' },
+  { ticker: 'META', name: 'Meta' },
+  { ticker: 'TSLA', name: 'Tesla' },
+  { ticker: 'BRK-B', name: 'Berkshire Hathaway' },
+  { ticker: 'WMT', name: 'Walmart' },
+  { ticker: 'LLY', name: 'Eli Lilly' },
+  { ticker: 'JPM', name: 'JPMorgan Chase' },
+  { ticker: 'XOM', name: 'Exxon Mobil' },
+  { ticker: 'JNJ', name: 'Johnson & Johnson' },
+  { ticker: 'V', name: 'Visa' },
+  { ticker: 'MA', name: 'Mastercard' },
+  { ticker: 'COST', name: 'Costco' },
+  { ticker: 'ORCL', name: 'Oracle' },
+  { ticker: 'CVX', name: 'Chevron' },
+  { ticker: 'NFLX', name: 'Netflix' }
+];
+
 let allStocks = [];
 async function renderStocksList() {
   const listEl = document.getElementById('stocksList');
+  listEl.innerHTML = '<p class="status">Загрузка акций...</p>';
+  
   try {
-    const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities,marketdata';
-    const data = await fetchJSONViaProxy(url);
-    const secCols = data.securities.columns, secRows = data.securities.data;
-    const mdCols = data.marketdata.columns, mdRows = data.marketdata.data;
-    const iSecId = secCols.indexOf('SECID'), iShortName = secCols.indexOf('SHORTNAME'), iPrev = mdCols.indexOf('PREVPRICE'), iLast = mdCols.indexOf('LAST'), iValToday = mdCols.indexOf('VALTODAY');
+    // Загружаем данные параллельно (по 5 штук, чтобы не словить лимиты Yahoo)
+    const results = [];
+    for (let i = 0; i < TOP_STOCKS.length; i += 5) {
+      const batch = TOP_STOCKS.slice(i, i + 5);
+      const promises = batch.map(async (stock) => {
+        try {
+          const data = await loadYahooHistory(stock.ticker, { days: 2 });
+          if (data.values.length > 0) {
+            const last = data.values[data.values.length - 1];
+            const prev = data.values.length > 1 ? data.values[data.values.length - 2] : last;
+            const change = ((last - prev) / prev * 100);
+            return { ticker: stock.ticker, name: stock.name, last, change };
+          }
+        } catch (e) { console.log(`Ошибка ${stock.ticker}:`, e.message); }
+        return null;
+      });
+      const batchResults = await Promise.all(promises);
+      results.push(...batchResults.filter(r => r !== null));
+      await new Promise(r => setTimeout(r, 200)); // Пауза между батчами
+    }
 
-    allStocks = secRows.map((row, i) => {
-      const md = mdRows[i] || [];
-      const last = md[iLast], prev = md[iPrev], turnover = md[iValToday] || 0;
-      return { ticker: row[iSecId], name: row[iShortName], last, change: (last && prev) ? ((last - prev) / prev * 100) : null, turnover };
-    }).filter(s => s.last != null && s.turnover > 0).sort((a, b) => b.turnover - a.turnover);
-
-    renderStocksRows(allStocks.slice(0, 100));
-  } catch (e) { listEl.innerHTML = `<p class="status">Ошибка: ${e.message}</p>`; }
+    allStocks = results;
+    renderStocksRows(allStocks);
+  } catch (e) {
+    listEl.innerHTML = `<p class="status">Ошибка: ${e.message}</p>`;
+  }
 }
 
 function renderStocksRows(stocks) {
@@ -245,7 +278,7 @@ function renderStocksRows(stocks) {
     const changeText = s.change != null ? `${s.change > 0 ? '+' : ''}${s.change.toFixed(2)}%` : '—';
     return `<div class="stock-row" data-ticker="${s.ticker}" data-name="${s.name || ''}">
       <div><div class="stock-ticker">${s.ticker}</div><div class="stock-name">${s.name || ''}</div></div>
-      <div class="stock-price">${s.last.toFixed(2)}</div>
+      <div class="stock-price">$${s.last.toFixed(2)}</div>
       <div class="stock-change ${changeClass}">${changeText}</div>
     </div>`;
   }).join('');
@@ -373,11 +406,10 @@ function closeCryptoView() {
 document.getElementById('cryptoBack').addEventListener('click', closeCryptoView);
 
 // ============================================
-// Загрузка S&P 500 (Каскад: Yahoo -> Alpha Vantage -> Stooq)
+// Загрузка S&P 500 (Каскад)
 // ============================================
 async function loadSP500History(period) {
   const days = period.days;
-  // Обращаемся к новому каскадному эндпоинту в Worker
   const data = await fetchJSONViaProxy(`sp500/history?days=${days}`);
 
   if (!data || !data.labels || data.labels.length === 0) {
@@ -385,6 +417,36 @@ async function loadSP500History(period) {
   }
 
   return { labels: data.labels, values: data.values };
+}
+
+// ============================================
+// Загрузка акций через Yahoo Finance
+// ============================================
+async function loadYahooHistory(ticker, period) {
+  const days = period.days;
+  const end = Math.floor(Date.now() / 1000);
+  const start = end - (days * 24 * 60 * 60);
+  
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?period1=${start}&period2=${end}&interval=1d`;
+  const data = await fetchJSONViaProxy(url);
+  
+  if (!data.chart || !data.chart.result || !data.chart.result[0]) {
+    throw new Error(`Нет данных для ${ticker}`);
+  }
+  
+  const result = data.chart.result[0];
+  const timestamps = result.timestamp;
+  const closes = result.indicators.quote[0].close;
+  const labels = [], values = [];
+  
+  for (let i = 0; i < timestamps.length; i++) {
+    if (closes[i] !== null) {
+      labels.push(new Date(timestamps[i] * 1000).toISOString().slice(0, 10));
+      values.push(closes[i]);
+    }
+  }
+  
+  return { labels, values };
 }
 
 // ============================================
@@ -454,7 +516,7 @@ function drawSimpleChart(canvasEl, statusEl, data, label, instance) {
   
   const last = data.values[data.values.length - 1], first = data.values[0];
   const change = ((last - first) / first * 100).toFixed(2);
-  statusEl.textContent = `Текущее: ${last.toFixed(4)} • Изменение: ${change > 0 ? '+' : ''}${change}%`;
+  statusEl.textContent = `Текущее: $${last.toFixed(2)} • Изменение: ${change > 0 ? '+' : ''}${change}%`;
   return chart;
 }
 
@@ -463,8 +525,7 @@ async function renderChart(target, secid, period) {
   const canvasEl = document.getElementById(target === 'index' ? 'imoexChart' : 'stockChart');
   statusEl.textContent = 'Загрузка...';
   try {
-    // Здесь MOEX больше нет, только акции (если они останутся)
-    const data = await loadHistory(target, secid, period);
+    const data = await loadYahooHistory(secid, period);
     if (target !== 'index') stockChartInstance = drawSimpleChart(canvasEl, statusEl, data, secid, stockChartInstance);
   } catch (e) { statusEl.textContent = 'Ошибка: ' + e.message; }
 }
@@ -518,10 +579,6 @@ document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(btn => {
     document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const days = parseInt(btn.dataset.days);
-    
-    document.getElementById('indexDetailHintBtn').classList.toggle('hidden', days !== 3);
-    if (days !== 3) document.getElementById('indexDetailHintText').classList.add('hidden');
-
     if (currentIndex) renderIndexDetail(currentIndex, { days });
   });
 });
@@ -558,8 +615,8 @@ document.querySelectorAll('#cryptoDetailPeriods .period-btn').forEach(btn => {
 // ============================================
 document.getElementById('stocksSearch')?.addEventListener('input', (e) => {
   const q = e.target.value.trim().toLowerCase();
-  if (!q) { renderStocksRows(allStocks.slice(0, 100)); return; }
-  renderStocksRows(allStocks.filter(s => s.ticker.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)).slice(0, 100));
+  if (!q) { renderStocksRows(allStocks); return; }
+  renderStocksRows(allStocks.filter(s => s.ticker.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)));
 });
 
 // ============================================
