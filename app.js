@@ -445,7 +445,6 @@ document.getElementById('cryptoBack').addEventListener('click', closeCryptoView)
 async function loadSP500History(period) {
   const days = period.days;
   
-  // Отправляем запрос в правильном формате
   const url = `${PROXY}?url=sp500%2Fhistory&days=${days}`;
   
   const response = await fetch(url);
