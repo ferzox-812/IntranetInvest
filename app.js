@@ -593,6 +593,9 @@ async function renderIndexDetail(indexType, period) {
       data = await loadSP500History(period);
       label = 'S&P 500';
     }
+    if (!data || !data.values || data.values.length === 0) {
+      throw new Error('Данные пустые');
+    }
     indexDetailChartInstance = drawSimpleChart(canvasEl, statusEl, data, label, indexDetailChartInstance);
   } catch (e) { 
     statusEl.textContent = 'Ошибка: ' + e.message; 
@@ -630,7 +633,6 @@ document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(btn => {
     btn.classList.add('active');
     const days = parseInt(btn.dataset.days);
     
-    // Показываем подсказку только для 3 дней
     document.getElementById('indexHintBtn').classList.toggle('hidden', days !== 3);
     if (days !== 3) document.getElementById('indexHintText').classList.add('hidden');
 
