@@ -441,8 +441,25 @@ document.getElementById('cryptoBack').addEventListener('click', closeCryptoView)
 // ============================================
 async function loadSP500History(period) {
   const days = period.days;
-  const data = await fetchJSONViaProxy(`sp500/history?days=${days}`);
-  if (!data || !data.labels || data.labels.length === 0) throw new Error('Нет данных S&P 500');
+  
+  // Отправляем запрос в правильном формате: url=sp500/history и &days=
+  const url = `${PROXY}?url=sp500%2Fhistory&days=${days}`;
+  
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  
+  const text = await response.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    throw new Error('Ответ не JSON: ' + text.slice(0, 100));
+  }
+
+  if (!data || !data.labels || data.labels.length === 0) {
+    throw new Error('Нет данных S&P 500');
+  }
+
   return { labels: data.labels, values: data.values };
 }
 
