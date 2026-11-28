@@ -169,11 +169,7 @@ document.querySelectorAll('.back-btn[data-back]').forEach(btn => btn.addEventLis
 // ============================================
 async function renderIndexList() {
   try {
-    const moexData = await loadHistory('index', 'IMOEX', { days: 3 });
-    if (moexData.values.length > 0) {
-      document.getElementById('imoexPriceList').textContent = moexData.values[moexData.values.length - 1].toFixed(2);
-    }
-
+    // Загружаем S&P 500
     const sp500Data = await loadSP500History({ days: 3 });
     if (sp500Data.values.length > 0) {
       document.getElementById('sp500PriceList').textContent = sp500Data.values[sp500Data.values.length - 1].toFixed(2);
@@ -183,7 +179,6 @@ async function renderIndexList() {
   }
 }
 
-// Делегирование клика для карточек индексов
 document.getElementById('indexList').addEventListener('click', (e) => {
   const row = e.target.closest('.stock-row');
   if (row && row.dataset.index) {
@@ -199,8 +194,8 @@ let currentIndex = null;
 
 function openIndexView(indexType) {
   currentIndex = indexType;
-  const titles = { imoex: 'Индекс Мосбиржи (IMOEX)', sp500: 'S&P 500' };
-  document.getElementById('indexDetailTitle').textContent = titles[indexType];
+  const titles = { sp500: 'S&P 500' };
+  document.getElementById('indexDetailTitle').textContent = titles[indexType] || indexType;
   document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#indexDetailPeriods .period-btn[data-days="365"]')?.classList.add('active');
   
@@ -378,72 +373,18 @@ function closeCryptoView() {
 document.getElementById('cryptoBack').addEventListener('click', closeCryptoView);
 
 // ============================================
-// Загрузка истории (MOEX)
-// ============================================
-async function loadHistory(target, secid, period) {
-  const daysToFetch = period.days === 3 ? 7 : period.days;
-  const from = new Date();
-  from.setDate(from.getDate() - daysToFetch);
-  const fromStr = from.toISOString().slice(0, 10);
-  let endpoint = target === 'index' ? `https://iss.moex.com/iss/history/engines/stock/markets/index/securities/${secid}.json` : `https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/${secid}.json`;
-  let allRows = [], columns = null, start = 0;
-  while (true) {
-    const data = await fetchJSONViaProxy(`${endpoint}?from=${fromStr}&start=${start}`);
-    if (!data.history || !data.history.data) break;
-    if (!columns) columns = data.history.columns;
-    allRows = allRows.concat(data.history.data);
-    if (data.history.data.length < 100) break;
-    start += 100;
-    if (start > 10000) break;
-  }
-  if (!columns) throw new Error('Нет данных');
-  const closeIdx = columns.indexOf('CLOSE'), dateIdx = columns.indexOf('TRADEDATE');
-  allRows.sort((a, b) => (a[dateIdx] < b[dateIdx] ? -1 : a[dateIdx] > b[dateIdx] ? 1 : 0));
-  
-  let labels = allRows.map(r => r[dateIdx]);
-  let values = allRows.map(r => r[closeIdx]).filter(v => v !== null);
-
-  if (period.days === 3) {
-    return { labels: labels.slice(-3), values: values.slice(-3) };
-  }
-  return { labels, values };
-}
-
-// ============================================
-// Загрузка S&P 500 (FRED)
+// Загрузка S&P 500 (Каскад: Yahoo -> Alpha Vantage -> Stooq)
 // ============================================
 async function loadSP500History(period) {
   const days = period.days;
-  const data = await fetchJSONViaProxy('fred/sp500'); 
+  // Обращаемся к новому каскадному эндпоинту в Worker
+  const data = await fetchJSONViaProxy(`sp500/history?days=${days}`);
 
   if (!data || !data.labels || data.labels.length === 0) {
     throw new Error('Нет данных S&P 500');
   }
 
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - days);
-  
-  const filteredLabels = [];
-  const filteredValues = [];
-
-  for (let i = 0; i < data.labels.length; i++) {
-    const date = new Date(data.labels[i]);
-    if (date >= cutoff) {
-      filteredLabels.push(data.labels[i]);
-      filteredValues.push(data.values[i]);
-    }
-  }
-
-  if (filteredValues.length === 0) throw new Error('Нет данных за период');
-  
-  if (period.days === 3) {
-    return { 
-      labels: filteredLabels.slice(-3), 
-      values: filteredValues.slice(-3) 
-    };
-  }
-
-  return { labels: filteredLabels, values: filteredValues };
+  return { labels: data.labels, values: data.values };
 }
 
 // ============================================
@@ -522,9 +463,9 @@ async function renderChart(target, secid, period) {
   const canvasEl = document.getElementById(target === 'index' ? 'imoexChart' : 'stockChart');
   statusEl.textContent = 'Загрузка...';
   try {
+    // Здесь MOEX больше нет, только акции (если они останутся)
     const data = await loadHistory(target, secid, period);
-    if (target === 'index') window.__imoexChartInstance = drawSimpleChart(canvasEl, statusEl, data, secid, window.__imoexChartInstance);
-    else stockChartInstance = drawSimpleChart(canvasEl, statusEl, data, secid, stockChartInstance);
+    if (target !== 'index') stockChartInstance = drawSimpleChart(canvasEl, statusEl, data, secid, stockChartInstance);
   } catch (e) { statusEl.textContent = 'Ошибка: ' + e.message; }
 }
 
@@ -539,9 +480,6 @@ async function renderIndexDetail(indexType, period) {
     if (indexType === 'sp500') {
       data = await loadSP500History(period);
       label = 'S&P 500';
-    } else {
-      data = await loadHistory('index', 'IMOEX', period);
-      label = 'IMOEX';
     }
     
     indexDetailChartInstance = drawSimpleChart(canvasEl, statusEl, data, label, indexDetailChartInstance);
