@@ -277,7 +277,6 @@ function renderStocksRows(stocks) {
     const changeClass = s.change > 0 ? 'up' : (s.change < 0 ? 'down' : '');
     const changeText = s.change != null ? `${s.change > 0 ? '+' : ''}${s.change.toFixed(2)}%` : '—';
     
-    // Логотип через logoapi
     const logoUrl = `https://logoapi.sh/ticker/${s.ticker}.svg`;
     
     return `<div class="stock-row" data-ticker="${s.ticker}" data-name="${s.name || ''}">
@@ -375,16 +374,29 @@ document.getElementById('currencyBack').addEventListener('click', closeCurrencyV
 // ============================================
 async function renderCryptoList() {
   try {
-    const [btc, gram, eth] = await Promise.all([
+    const [btc, gram, eth, sol, trx, bnb, ltc] = await Promise.all([
       loadCryptoHistory('bitcoin', { days: 7 }),
       loadCryptoHistory('gram', { days: 7 }),
-      loadCryptoHistory('ethereum', { days: 7 })
+      loadCryptoHistory('ethereum', { days: 7 }),
+      loadCryptoHistory('solana', { days: 7 }),
+      loadCryptoHistory('tron', { days: 7 }),
+      loadCryptoHistory('bnb', { days: 7 }),
+      loadCryptoHistory('litecoin', { days: 7 })
     ]);
+    
     const update = (data, priceId) => {
       const el = document.getElementById(priceId);
       if (data.values.length > 0) el.textContent = `$${data.values[data.values.length - 1].toFixed(2)}`;
     };
-    update(btc, 'btcPriceList'); update(gram, 'tonPriceList'); update(eth, 'ethPriceList');
+    
+    update(btc, 'btcPriceList'); 
+    update(gram, 'tonPriceList'); 
+    update(eth, 'ethPriceList');
+    update(sol, 'solPriceList');
+    update(trx, 'trxPriceList');
+    update(bnb, 'bnbPriceList');
+    update(ltc, 'ltcPriceList');
+    
   } catch (e) { console.error('Ошибка списка крипты:', e); }
 }
 
@@ -400,7 +412,15 @@ let currentCoin = null;
 
 function openCryptoView(coin) {
   currentCoin = coin;
-  const names = { bitcoin: 'Bitcoin (BTC)', gram: 'Gram (GRAM)', ethereum: 'Ethereum (ETH)' };
+  const names = { 
+    bitcoin: 'Bitcoin (BTC)', 
+    gram: 'Gram (GRAM)', 
+    ethereum: 'Ethereum (ETH)',
+    solana: 'Solana (SOL)',
+    tron: 'TRON (TRX)',
+    bnb: 'Binance Coin (BNB)',
+    litecoin: 'Litecoin (LTC)'
+  };
   document.getElementById('cryptoTitle').textContent = names[coin] || coin;
   document.querySelectorAll('#cryptoDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#cryptoDetailPeriods .period-btn[data-days="365"]')?.classList.add('active');
@@ -470,7 +490,15 @@ async function loadCurrencyHistory(baseCurrency, period) {
 // Загрузка Крипты (Kraken)
 // ============================================
 async function loadCryptoHistory(symbol, period) {
-  const pairMap = { 'bitcoin': 'XBTUSD', 'gram': 'TONUSD', 'ethereum': 'ETHUSD' };
+  const pairMap = { 
+    'bitcoin': 'XBTUSD', 
+    'gram': 'TONUSD', 
+    'ethereum': 'ETHUSD',
+    'solana': 'SOLUSD',
+    'tron': 'TRXUSD',
+    'bnb': 'BNBUSD',
+    'litecoin': 'LTCUSD'
+  };
   const pair = pairMap[symbol] || symbol;
   const is24h = period.hours === 24;
   const interval = is24h ? 60 : 1440;
