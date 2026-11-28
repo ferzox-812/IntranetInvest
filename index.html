@@ -62,7 +62,7 @@
     <!-- ПОДДЕРЖАТЬ ПРОЕКТ -->
     <section class="tab hidden" data-tab="support">
       <button class="back-btn" data-back="home">← Назад</button>
-            <div class="card">
+      <div class="card">
         <h3 style="margin: 0 0 12px; font-size: 16px; font-weight: 600;">Поддержать проект</h3>
         <p class="status" style="margin: 0 0 12px; text-align: left; line-height: 1.5;">
           Спасибо, что пользуетесь IntranetInvest! Ваша поддержка поможет нам улучшать качество данных, добавлять новые инструменты и делать приложение удобнее для вас.
@@ -143,17 +143,35 @@
       <div class="card">
         <div id="dollarList" class="list">
           <div class="stock-row" data-currency="USD" style="cursor: pointer;">
-            <div><div class="stock-ticker">🇺🇸 Доллар (USD/RUB)</div><div class="stock-name">Курс к рублю</div></div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <img src="usd.svg" style="width: 24px; height: 24px; filter: invert(1);" alt="USD">
+              <div>
+                <div class="stock-ticker">Доллар (USD/RUB)</div>
+                <div class="stock-name">Курс к рублю</div>
+              </div>
+            </div>
             <div class="stock-price" id="usdPriceList">—</div>
             <div class="stock-change">—</div>
           </div>
           <div class="stock-row" data-currency="EUR" style="cursor: pointer;">
-            <div><div class="stock-ticker">🇪🇺 Евро (EUR/RUB)</div><div class="stock-name">Курс к рублю</div></div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <img src="eur.svg" style="width: 24px; height: 24px; filter: invert(1);" alt="EUR">
+              <div>
+                <div class="stock-ticker">Евро (EUR/RUB)</div>
+                <div class="stock-name">Курс к рублю</div>
+              </div>
+            </div>
             <div class="stock-price" id="eurPriceList">—</div>
             <div class="stock-change">—</div>
           </div>
           <div class="stock-row" data-currency="CNY" style="cursor: pointer;">
-            <div><div class="stock-ticker">🇨🇳 Юань (CNY/RUB)</div><div class="stock-name">Курс к рублю</div></div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <img src="cny.svg" style="width: 24px; height: 24px; filter: invert(1);" alt="CNY">
+              <div>
+                <div class="stock-ticker">Юань (CNY/RUB)</div>
+                <div class="stock-name">Курс к рублю</div>
+              </div>
+            </div>
             <div class="stock-price" id="cnyPriceList">—</div>
             <div class="stock-change">—</div>
           </div>
@@ -198,7 +216,6 @@
       <button class="back-btn" data-back="home">← Назад</button>
       <div class="card">
         <div id="indexList" class="list">
-          <!-- Карточка S&P 500 -->
           <div class="stock-row" data-index="sp500" style="cursor: pointer;">
             <div>
               <div class="stock-ticker">🇺🇸 S&P 500</div>
