@@ -198,7 +198,6 @@ function openIndexView(indexType) {
   document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#indexDetailPeriods .period-btn[data-days="365"]')?.classList.add('active');
   
-  // Скрываем подсказку при открытии (по умолчанию 1Г)
   document.getElementById('indexHintBtn').classList.add('hidden');
   document.getElementById('indexHintText').classList.add('hidden');
 
@@ -446,6 +445,7 @@ document.getElementById('cryptoBack').addEventListener('click', closeCryptoView)
 async function loadSP500History(period) {
   const days = period.days;
   
+  // Отправляем запрос в правильном формате
   const url = `${PROXY}?url=sp500%2Fhistory&days=${days}`;
   
   const response = await fetch(url);
