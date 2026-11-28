@@ -198,6 +198,10 @@ function openIndexView(indexType) {
   document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#indexDetailPeriods .period-btn[data-days="365"]')?.classList.add('active');
   
+  // Скрываем подсказку при открытии (по умолчанию 1Г)
+  document.getElementById('indexHintBtn').classList.add('hidden');
+  document.getElementById('indexHintText').classList.add('hidden');
+
   document.getElementById('indexDetailView').classList.remove('hidden');
   renderIndexDetail(indexType, { days: 365 });
 }
@@ -442,7 +446,6 @@ document.getElementById('cryptoBack').addEventListener('click', closeCryptoView)
 async function loadSP500History(period) {
   const days = period.days;
   
-  // Отправляем запрос в правильном формате: url=sp500/history и &days=
   const url = `${PROXY}?url=sp500%2Fhistory&days=${days}`;
   
   const response = await fetch(url);
@@ -626,6 +629,11 @@ document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(btn => {
     document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const days = parseInt(btn.dataset.days);
+    
+    // Показываем подсказку только для 3 дней
+    document.getElementById('indexHintBtn').classList.toggle('hidden', days !== 3);
+    if (days !== 3) document.getElementById('indexHintText').classList.add('hidden');
+
     if (currentIndex) renderIndexDetail(currentIndex, { days });
   });
 });
