@@ -242,7 +242,6 @@ async function renderStocksList() {
   listEl.innerHTML = '<p class="status">Загрузка акций...</p>';
   
   try {
-    // Загружаем данные параллельно (по 5 штук, чтобы не словить лимиты Yahoo)
     const results = [];
     for (let i = 0; i < TOP_STOCKS.length; i += 5) {
       const batch = TOP_STOCKS.slice(i, i + 5);
@@ -260,7 +259,7 @@ async function renderStocksList() {
       });
       const batchResults = await Promise.all(promises);
       results.push(...batchResults.filter(r => r !== null));
-      await new Promise(r => setTimeout(r, 200)); // Пауза между батчами
+      await new Promise(r => setTimeout(r, 200));
     }
 
     allStocks = results;
@@ -273,15 +272,27 @@ async function renderStocksList() {
 function renderStocksRows(stocks) {
   const listEl = document.getElementById('stocksList');
   if (stocks.length === 0) { listEl.innerHTML = `<p class="status">Ничего не найдено</p>`; return; }
+  
   listEl.innerHTML = stocks.map(s => {
     const changeClass = s.change > 0 ? 'up' : (s.change < 0 ? 'down' : '');
     const changeText = s.change != null ? `${s.change > 0 ? '+' : ''}${s.change.toFixed(2)}%` : '—';
+    
+    // Логотип через logoapi
+    const logoUrl = `https://logoapi.sh/ticker/${s.ticker}.svg`;
+    
     return `<div class="stock-row" data-ticker="${s.ticker}" data-name="${s.name || ''}">
-      <div><div class="stock-ticker">${s.ticker}</div><div class="stock-name">${s.name || ''}</div></div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <img src="${logoUrl}" style="width: 24px; height: 24px; border-radius: 4px;" alt="${s.ticker}">
+        <div>
+          <div class="stock-ticker">${s.ticker}</div>
+          <div class="stock-name">${s.name || ''}</div>
+        </div>
+      </div>
       <div class="stock-price">$${s.last.toFixed(2)}</div>
       <div class="stock-change ${changeClass}">${changeText}</div>
     </div>`;
   }).join('');
+  
   listEl.querySelectorAll('.stock-row').forEach(row => row.addEventListener('click', () => openStockView(row.dataset.ticker, row.dataset.name)));
 }
 
@@ -411,28 +422,21 @@ document.getElementById('cryptoBack').addEventListener('click', closeCryptoView)
 async function loadSP500History(period) {
   const days = period.days;
   const data = await fetchJSONViaProxy(`sp500/history?days=${days}`);
-
-  if (!data || !data.labels || data.labels.length === 0) {
-    throw new Error('Нет данных S&P 500');
-  }
-
+  if (!data || !data.labels || data.labels.length === 0) throw new Error('Нет данных S&P 500');
   return { labels: data.labels, values: data.values };
 }
 
 // ============================================
-// Загрузка акций через Yahoo Finance
+// Загрузка акций через Yahoo
 // ============================================
 async function loadYahooHistory(ticker, period) {
   const days = period.days;
   const end = Math.floor(Date.now() / 1000);
   const start = end - (days * 24 * 60 * 60);
-  
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?period1=${start}&period2=${end}&interval=1d`;
   const data = await fetchJSONViaProxy(url);
   
-  if (!data.chart || !data.chart.result || !data.chart.result[0]) {
-    throw new Error(`Нет данных для ${ticker}`);
-  }
+  if (!data.chart || !data.chart.result || !data.chart.result[0]) throw new Error(`Нет данных для ${ticker}`);
   
   const result = data.chart.result[0];
   const timestamps = result.timestamp;
@@ -445,7 +449,6 @@ async function loadYahooHistory(ticker, period) {
       values.push(closes[i]);
     }
   }
-  
   return { labels, values };
 }
 
@@ -542,7 +545,6 @@ async function renderIndexDetail(indexType, period) {
       data = await loadSP500History(period);
       label = 'S&P 500';
     }
-    
     indexDetailChartInstance = drawSimpleChart(canvasEl, statusEl, data, label, indexDetailChartInstance);
   } catch (e) { 
     statusEl.textContent = 'Ошибка: ' + e.message; 
