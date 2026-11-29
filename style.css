@@ -179,9 +179,9 @@ body.light-theme .home-tile:hover {
   width: 100%;
   background: radial-gradient(circle at center, 
     rgba(28, 28, 30, 1) 40%, 
-    rgba(139, 92, 246, 0.1) 100%
+    rgba(96, 165, 250, 0.1) 100%
   );
-  border: 1px solid rgba(139, 92, 246, 0.3);
+  border: 1px solid rgba(96, 165, 250, 0.3);
   border-radius: 14px;
   padding: 16px;
   margin-bottom: 0;
@@ -197,44 +197,54 @@ body.light-theme .home-tile:hover {
   transform: scale(0.98);
   background: radial-gradient(circle at center, 
     rgba(28, 28, 30, 1) 30%, 
-    rgba(139, 92, 246, 0.2) 100%
+    rgba(96, 165, 250, 0.2) 100%
   );
-  border-color: rgba(139, 92, 246, 0.6);
+  border-color: rgba(96, 165, 250, 0.6);
 }
 
 .crypto-buy-banner:active {
   transform: scale(0.96);
   background: radial-gradient(circle at center, 
     rgba(28, 28, 30, 1) 20%, 
-    rgba(139, 92, 246, 0.3) 100%
+    rgba(96, 165, 250, 0.3) 100%
   );
 }
 
 body.light-theme .crypto-buy-banner {
   background: radial-gradient(circle at center, 
     #ffffff 40%, 
-    rgba(139, 92, 246, 0.1) 100%
+    rgba(96, 165, 250, 0.1) 100%
   );
-  border-color: rgba(139, 92, 246, 0.3);
+  border-color: rgba(96, 165, 250, 0.3);
 }
 
 body.light-theme .crypto-buy-banner:hover {
   background: radial-gradient(circle at center, 
     #ffffff 30%, 
-    rgba(139, 92, 246, 0.2) 100%
+    rgba(96, 165, 250, 0.2) 100%
   );
-  border-color: rgba(139, 92, 246, 0.6);
+  border-color: rgba(96, 165, 250, 0.6);
 }
 
 body.light-theme .crypto-buy-banner:active {
   background: radial-gradient(circle at center, 
     #ffffff 20%, 
-    rgba(139, 92, 246, 0.3) 100%
+    rgba(96, 165, 250, 0.3) 100%
   );
 }
 
-.crypto-buy-text { flex: 1; font-size: 14px; font-weight: 600; color: var(--accent); }
-.crypto-buy-arrow { font-size: 18px; color: var(--accent); font-weight: 600; }
+.crypto-buy-text {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: #60A5FA;
+}
+
+.crypto-buy-arrow {
+  font-size: 18px;
+  color: #60A5FA;
+  font-weight: 600;
+}
 
 /* --- Lottie: бриллиант --- */
 .gem-animation {
