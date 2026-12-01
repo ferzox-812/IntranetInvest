@@ -145,6 +145,7 @@ const SUBTITLES = {
   index: 'Индексы',
   dollar: 'Валюты',
   crypto: 'Криптовалюты',
+  notepad: 'Блокнот',
 };
 
 const LOADED = {};
@@ -158,11 +159,19 @@ function switchTab(name) {
   if (name === 'stocks' && !LOADED.stocks) { LOADED.stocks = true; renderStocksList(); }
   if (name === 'dollar' && !LOADED.dollar) { LOADED.dollar = true; renderCurrencyList(); }
   if (name === 'crypto' && !LOADED.crypto) { LOADED.crypto = true; renderCryptoList(); }
+  
+  // Логика для блокнота
+  if (name === 'notepad' && typeof notepadDate !== 'undefined' && notepadDate) {
+    notepadDate.dispatchEvent(new Event('change'));
+  }
 }
 
 document.querySelectorAll('.home-tile').forEach(tile => tile.addEventListener('click', () => switchTab(tile.dataset.target)));
 document.querySelectorAll('.crypto-buy-banner').forEach(banner => banner.addEventListener('click', () => switchTab(banner.dataset.target)));
 document.querySelectorAll('.back-btn[data-back]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.back)));
+
+// Кнопка Блокнота в шапке
+document.getElementById('notepadBtn').addEventListener('click', () => switchTab('notepad'));
 
 // ============================================
 // Индексы (Список)
@@ -702,6 +711,57 @@ document.querySelectorAll('.wallet-card').forEach(card => {
     card.style.transition = 'transform 0.3s ease';
   });
 });
+
+// ============================================
+// Блокнот инвестора
+// ============================================
+const NOTEPAD_LIMIT = 5000;
+
+const notepadDate = document.getElementById('notepadDate');
+const notepadText = document.getElementById('notepadText');
+const notepadCounter = document.getElementById('notepadCounter');
+
+if (notepadDate && notepadText) {
+  const today = new Date().toISOString().slice(0, 10);
+  notepadDate.value = today;
+
+  notepadDate.addEventListener('change', () => {
+    const dateKey = `notepad_${notepadDate.value}`;
+    const savedText = localStorage.getItem(dateKey) || '';
+    notepadText.value = savedText;
+    updateCounter();
+  });
+
+  function updateCounter() {
+    const len = notepadText.value.length;
+    notepadCounter.textContent = `${len} / ${NOTEPAD_LIMIT}`;
+    if (len >= NOTEPAD_LIMIT) {
+      notepadCounter.style.color = '#e01b24';
+    } else {
+      notepadCounter.style.color = 'var(--text-muted)';
+    }
+  }
+
+  notepadText.addEventListener('input', () => {
+    if (notepadText.value.length > NOTEPAD_LIMIT) {
+      notepadText.value = notepadText.value.slice(0, NOTEPAD_LIMIT);
+    }
+    updateCounter();
+  });
+
+  document.getElementById('notepadSaveBtn').addEventListener('click', () => {
+    const dateKey = `notepad_${notepadDate.value}`;
+    localStorage.setItem(dateKey, notepadText.value);
+    
+    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    const btn = document.getElementById('notepadSaveBtn');
+    const originalText = btn.textContent;
+    btn.textContent = 'Сохранено ✅';
+    setTimeout(() => { btn.textContent = originalText; }, 1500);
+  });
+
+  notepadDate.dispatchEvent(new Event('change'));
+}
 
 // ============================================
 // Lottie анимации
