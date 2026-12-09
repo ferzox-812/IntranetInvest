@@ -9,12 +9,14 @@ tg.ready();
 tg.expand();
 
 // ============================================
+// ============================================
 // Плагин для вертикальной пунктирной линии
 // ============================================
 const verticalLinePlugin = {
   id: 'verticalLine',
   beforeDraw: (chart) => {
-    if (chart.tooltip._active && chart.tooltip._active.length) {
+    // Проверяем, что tooltip существует и есть активные точки
+    if (chart.tooltip && chart.tooltip._active && chart.tooltip._active.length) {
       const activePoint = chart.tooltip._active[0];
       const ctx = chart.ctx;
       const x = activePoint.element.x;
@@ -27,6 +29,13 @@ const verticalLinePlugin = {
       ctx.lineTo(x, bottomY);
       ctx.lineWidth = 1;
       ctx.strokeStyle = '#aaaaaa';
+      ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+};
+Chart.register(verticalLinePlugin);
       ctx.setLineDash([5, 5]);
       ctx.stroke();
       ctx.restore();
