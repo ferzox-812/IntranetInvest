@@ -359,7 +359,16 @@ function openStockView(ticker, name) {
   statsBtn.style.display = 'block';
   statsBtn.onclick = async () => {
     statsBtn.textContent = 'Загрузка...';
-    const rows = await loadStockStats(ticker);
+    const chart = Chart.getChart('stockChart');
+    let currentPrice = 0;
+    let change = 0;
+    if (chart) {
+      const dataArr = chart.data.datasets[0].data;
+      currentPrice = dataArr[dataArr.length - 1];
+      change = ((currentPrice - dataArr[0]) / dataArr[0] * 100);
+    }
+    
+    const rows = await loadStockStats(ticker, currentPrice, change);
     statsBtn.textContent = '📊 Показатели';
     const html = rows.map(r => `<div class="stats-row"><span class="stats-label">${r.label}</span><span class="stats-value">${r.value}</span></div>`).join('');
     openStats(ticker, html);
@@ -480,7 +489,16 @@ function openCryptoView(coin) {
   statsBtn.style.display = 'block';
   statsBtn.onclick = async () => {
     statsBtn.textContent = 'Загрузка...';
-    const rows = await loadCryptoStats(coin);
+    const chart = Chart.getChart('cryptoDetailChart');
+    let currentPrice = 0;
+    let change = 0;
+    if (chart) {
+      const dataArr = chart.data.datasets[0].data;
+      currentPrice = dataArr[dataArr.length - 1];
+      change = ((currentPrice - dataArr[0]) / dataArr[0] * 100);
+    }
+
+    const rows = await loadCryptoStats(coin, currentPrice, change);
     statsBtn.textContent = '📊 Показатели';
     const html = rows.map(r => `<div class="stats-row"><span class="stats-label">${r.label}</span><span class="stats-value">${r.value}</span></div>`).join('');
     openStats(coin.toUpperCase(), html);
@@ -749,7 +767,7 @@ document.querySelectorAll('.wallet-card').forEach(card => {
 });
 
 // ============================================
-// Статистика и показатели
+// Статистика и показатели (с фолбэками)
 // ============================================
 function openStats(title, content) {
   document.getElementById('statsTitle').textContent = title;
@@ -774,11 +792,12 @@ function formatNumber(num) {
   return num.toLocaleString('ru-RU');
 }
 
-async function loadStockStats(ticker) {
+async function loadStockStats(ticker, currentPrice, change) {
   try {
     const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${ticker}?modules=summaryDetail,defaultKeyStatistics,financialData`;
     const data = await fetchJSONViaProxy(url);
     const result = data.quoteSummary?.result?.[0];
+    
     if (!result) throw new Error('Нет данных');
     
     const summary = result.summaryDetail || {};
@@ -795,11 +814,18 @@ async function loadStockStats(ticker) {
       { label: 'Див. доходность', value: summary.dividendYield?.raw ? (summary.dividendYield.raw * 100).toFixed(2) + '%' : '—' },
     ];
   } catch (e) {
-    return [{ label: 'Ошибка', value: 'Не удалось загрузить данные: ' + e.message }];
+    // Фолбэк: если Yahoo ответил 401 (неавторизован), показываем базовую инфу
+    const changeColor = change > 0 ? '#26a269' : (change < 0 ? '#e01b24' : '#888');
+    return [
+      { label: 'Тикер', value: ticker },
+      { label: 'Текущая цена', value: `$${currentPrice.toFixed(2)}` },
+      { label: 'Изменение', value: `<span style="color: ${changeColor}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>` },
+      { label: 'Детальная статистика', value: 'Временно недоступна (API Yahoo)' },
+    ];
   }
 }
 
-async function loadCryptoStats(symbol) {
+async function loadCryptoStats(symbol, currentPrice, change) {
   try {
     const idMap = { bitcoin: 'bitcoin', gram: 'the-open-network', ethereum: 'ethereum', solana: 'solana', tron: 'tron', bnb: 'binancecoin', litecoin: 'litecoin' };
     const coinId = idMap[symbol];
@@ -807,6 +833,8 @@ async function loadCryptoStats(symbol) {
     
     const url = `https://api.coingecko.com/api/v3/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false`;
     const data = await fetchJSONViaProxy(url);
+    
+    if (!data.market_data) throw new Error('Нет данных');
     const md = data.market_data;
     
     return [
@@ -818,7 +846,14 @@ async function loadCryptoStats(symbol) {
       { label: 'Изменение (7д)', value: md.price_change_percentage_7d?.toFixed(2) + '%' },
     ];
   } catch (e) {
-    return [{ label: 'Ошибка', value: 'Не удалось загрузить данные: ' + e.message }];
+    // Фолбэк: если CoinGecko ответил 429 (Too Many Requests), показываем базовую инфу
+    const changeColor = change > 0 ? '#26a269' : (change < 0 ? '#e01b24' : '#888');
+    return [
+      { label: 'Монета', value: symbol.toUpperCase() },
+      { label: 'Текущая цена', value: `$${currentPrice.toFixed(2)}` },
+      { label: 'Изменение', value: `<span style="color: ${changeColor}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>` },
+      { label: 'Детальная статистика', value: 'Временно недоступна (лимит API)' },
+    ];
   }
 }
 
