@@ -9,6 +9,33 @@ tg.ready();
 tg.expand();
 
 // ============================================
+// Плагин для вертикальной пунктирной линии
+// ============================================
+const verticalLinePlugin = {
+  id: 'verticalLine',
+  beforeDraw: (chart) => {
+    if (chart.tooltip._active && chart.tooltip._active.length) {
+      const activePoint = chart.tooltip._active[0];
+      const ctx = chart.ctx;
+      const x = activePoint.element.x;
+      const topY = chart.scales.y.top;
+      const bottomY = chart.scales.y.bottom;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x, topY);
+      ctx.lineTo(x, bottomY);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#aaaaaa';
+      ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+};
+Chart.register(verticalLinePlugin);
+
+// ============================================
 // Функция для аккордеона подсказки
 // ============================================
 function toggleHint(id) {
@@ -160,7 +187,6 @@ function switchTab(name) {
   if (name === 'dollar' && !LOADED.dollar) { LOADED.dollar = true; renderCurrencyList(); }
   if (name === 'crypto' && !LOADED.crypto) { LOADED.crypto = true; renderCryptoList(); }
   
-  // Логика для блокнота
   if (name === 'notepad' && typeof notepadDate !== 'undefined' && notepadDate) {
     notepadDate.dispatchEvent(new Event('change'));
   }
@@ -170,7 +196,6 @@ document.querySelectorAll('.home-tile').forEach(tile => tile.addEventListener('c
 document.querySelectorAll('.crypto-buy-banner').forEach(banner => banner.addEventListener('click', () => switchTab(banner.dataset.target)));
 document.querySelectorAll('.back-btn[data-back]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.back)));
 
-// Кнопка Блокнота в шапке
 document.getElementById('notepadBtn').addEventListener('click', () => switchTab('notepad'));
 
 // ============================================
@@ -545,12 +570,14 @@ async function loadCryptoHistory(symbol, period) {
 // ============================================
 function drawSimpleChart(canvasEl, statusEl, data, label, instance) {
   if (instance) instance.destroy();
+  
   const color = getTrendColor(data.values);
   const ctx = canvasEl.getContext('2d');
+  
   const gradient = ctx.createLinearGradient(0, 0, 0, 300);
   gradient.addColorStop(0, color.background);
   gradient.addColorStop(1, 'rgba(0,0,0,0)');
-  
+
   const chart = new Chart(ctx, { 
     type: 'line', 
     data: { 
@@ -563,7 +590,7 @@ function drawSimpleChart(canvasEl, statusEl, data, label, instance) {
         fill: true, 
         tension: 0.3, 
         pointRadius: 0, 
-        pointHoverRadius: 4, 
+        pointHoverRadius: 6, 
         pointHoverBackgroundColor: color.border, 
         pointHoverBorderColor: '#fff', 
         pointHoverBorderWidth: 2, 
@@ -575,7 +602,9 @@ function drawSimpleChart(canvasEl, statusEl, data, label, instance) {
   
   const last = data.values[data.values.length - 1], first = data.values[0];
   const change = ((last - first) / first * 100).toFixed(2);
-  statusEl.textContent = `Текущее: $${last.toFixed(2)} • Изменение: ${change > 0 ? '+' : ''}${change}%`;
+  const statusColor = change > 0 ? '#26a269' : (change < 0 ? '#e01b24' : '#888');
+  statusEl.innerHTML = `Текущее: $${last.toFixed(2)} <span style="color: ${statusColor}">(${change > 0 ? '+' : ''}${change}%)</span>`;
+  
   return chart;
 }
 
