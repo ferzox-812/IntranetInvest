@@ -87,7 +87,7 @@ canvas { width: 100% !important; max-height: 260px; }
 
 .status { font-size: 12px; opacity: 0.6; margin: 8px 0 0; text-align: center; }
 
-/* --- Главный экран: плитки с разливающимся градиентом --- */
+/* --- Главный экран: плитки --- */
 .home-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -491,6 +491,26 @@ body.light-theme .crypto-buy-banner:active {
   border: 1px solid var(--card-border);
 }
 
+/* --- Кнопка "Показатели" --- */
+.btn-stats {
+  display: block;
+  margin: 12px auto 0;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-color);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-stats:hover {
+  background: var(--btn-hover);
+  border-color: var(--text-muted);
+}
+
 /* --- Футер --- */
 .footer {
   border: 1px solid var(--accent);
@@ -513,7 +533,6 @@ body.light-theme .crypto-buy-banner:active {
   text-decoration: none; 
 }
 
-/* --- Дополнительный текст в футере --- */
 .footer-sub-text {
   font-size: 10px;
   color: var(--text-muted);
@@ -530,6 +549,63 @@ body.light-theme .crypto-buy-banner:active {
 
 .owner-link:hover {
   text-decoration: underline;
+}
+
+/* --- Модальное окно --- */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  opacity: 1;
+  transition: opacity 0.3s;
+}
+
+.modal-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.modal-content {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 400px;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  transform: translateY(0);
+  transition: transform 0.3s;
+}
+
+.modal-overlay.hidden .modal-content {
+  transform: translateY(20px);
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.stats-row:last-child {
+  border-bottom: none;
+}
+
+.stats-label {
+  color: var(--text-muted);
+}
+
+.stats-value {
+  font-weight: 600;
 }
 
 /* --- Экран бумаги --- */
