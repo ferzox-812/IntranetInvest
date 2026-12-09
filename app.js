@@ -222,7 +222,6 @@ document.getElementById('indexList').addEventListener('click', (e) => {
 // ============================================
 // Экран Индекса (Детализация)
 // ============================================
-let indexDetailChartInstance = null;
 let currentIndex = null;
 
 function openIndexView(indexType) {
@@ -242,7 +241,6 @@ function openIndexView(indexType) {
 function closeIndexView() {
   document.getElementById('indexDetailView').classList.add('hidden');
   currentIndex = null;
-  if (indexDetailChartInstance) { indexDetailChartInstance.destroy(); indexDetailChartInstance = null; }
 }
 
 document.getElementById('indexDetailBack').addEventListener('click', closeIndexView);
@@ -335,7 +333,6 @@ function renderStocksRows(stocks) {
 // ============================================
 // Экран Акции
 // ============================================
-let stockChartInstance = null;
 let currentTicker = null;
 
 function openStockView(ticker, name) {
@@ -355,7 +352,6 @@ function openStockView(ticker, name) {
 function closeStockView() {
   document.getElementById('stockView').classList.add('hidden');
   currentTicker = null;
-  if (stockChartInstance) { stockChartInstance.destroy(); stockChartInstance = null; }
 }
 
 document.getElementById('stockBack').addEventListener('click', closeStockView);
@@ -385,7 +381,6 @@ document.querySelectorAll('#dollarList .stock-row').forEach(row => {
 // ============================================
 // Экран Валюты
 // ============================================
-let currencyChartInstance = null;
 let currentCurrency = null;
 
 function openCurrencyView(currency) {
@@ -401,7 +396,6 @@ function openCurrencyView(currency) {
 function closeCurrencyView() {
   document.getElementById('currencyView').classList.add('hidden');
   currentCurrency = null;
-  if (currencyChartInstance) { currencyChartInstance.destroy(); currencyChartInstance = null; }
 }
 
 document.getElementById('currencyBack').addEventListener('click', closeCurrencyView);
@@ -444,7 +438,6 @@ document.querySelectorAll('#cryptoList .stock-row').forEach(row => {
 // ============================================
 // Экран Крипты
 // ============================================
-let cryptoDetailChartInstance = null;
 let currentCoin = null;
 
 function openCryptoView(coin) {
@@ -468,7 +461,6 @@ function openCryptoView(coin) {
 function closeCryptoView() {
   document.getElementById('cryptoView').classList.add('hidden');
   currentCoin = null;
-  if (cryptoDetailChartInstance) { cryptoDetailChartInstance.destroy(); cryptoDetailChartInstance = null; }
 }
 
 document.getElementById('cryptoBack').addEventListener('click', closeCryptoView);
@@ -568,9 +560,13 @@ async function loadCryptoHistory(symbol, period) {
 // ============================================
 // Отрисовка графиков
 // ============================================
-function drawSimpleChart(canvasEl, statusEl, data, label, instance) {
-  if (instance) instance.destroy();
-  
+function drawSimpleChart(canvasEl, statusEl, data, label) {
+  // ✅ Уничтожаем старый график, если он привязан к этому canvas
+  const existingChart = Chart.getChart(canvasEl);
+  if (existingChart) {
+    existingChart.destroy();
+  }
+
   const color = getTrendColor(data.values);
   const ctx = canvasEl.getContext('2d');
   
@@ -602,6 +598,7 @@ function drawSimpleChart(canvasEl, statusEl, data, label, instance) {
   
   const last = data.values[data.values.length - 1], first = data.values[0];
   const change = ((last - first) / first * 100).toFixed(2);
+  
   const statusColor = change > 0 ? '#26a269' : (change < 0 ? '#e01b24' : '#888');
   statusEl.innerHTML = `Текущее: $${last.toFixed(2)} <span style="color: ${statusColor}">(${change > 0 ? '+' : ''}${change}%)</span>`;
   
@@ -614,7 +611,7 @@ async function renderChart(target, secid, period) {
   statusEl.textContent = 'Загрузка...';
   try {
     const data = await loadYahooHistory(secid, period);
-    if (target !== 'index') stockChartInstance = drawSimpleChart(canvasEl, statusEl, data, secid, stockChartInstance);
+    if (target !== 'index') drawSimpleChart(canvasEl, statusEl, data, secid);
   } catch (e) { statusEl.textContent = 'Ошибка: ' + e.message; }
 }
 
@@ -633,7 +630,7 @@ async function renderIndexDetail(indexType, period) {
     if (!data || !data.values || data.values.length === 0) {
       throw new Error('Данные пустые');
     }
-    indexDetailChartInstance = drawSimpleChart(canvasEl, statusEl, data, label, indexDetailChartInstance);
+    drawSimpleChart(canvasEl, statusEl, data, label);
   } catch (e) { 
     statusEl.textContent = 'Ошибка: ' + e.message; 
   }
@@ -645,7 +642,7 @@ async function renderCurrencyChart(currency, period) {
   statusEl.textContent = 'Загрузка...';
   try {
     const data = await loadCurrencyHistory(currency, period);
-    currencyChartInstance = drawSimpleChart(canvasEl, statusEl, data, currency, currencyChartInstance);
+    drawSimpleChart(canvasEl, statusEl, data, currency);
     statusEl.textContent = `${data.values[data.values.length - 1].toFixed(4)} ₽ • Изменение: ${((data.values[data.values.length - 1] - data.values[0]) / data.values[0] * 100).toFixed(2)}%`;
   } catch (e) { statusEl.textContent = 'Ошибка: ' + e.message; }
 }
@@ -656,7 +653,7 @@ async function renderCryptoDetail(coin, period) {
   statusEl.textContent = 'Загрузка...';
   try {
     const data = await loadCryptoHistory(coin, period);
-    cryptoDetailChartInstance = drawSimpleChart(canvasEl, statusEl, data, coin.toUpperCase(), cryptoDetailChartInstance);
+    drawSimpleChart(canvasEl, statusEl, data, coin.toUpperCase());
     statusEl.textContent = `$${data.values[data.values.length - 1].toFixed(2)} • Изменение: ${((data.values[data.values.length - 1] - data.values[0]) / data.values[0] * 100).toFixed(2)}%`;
   } catch (e) { statusEl.textContent = 'Ошибка: ' + e.message; }
 }
