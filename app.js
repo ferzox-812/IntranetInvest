@@ -14,7 +14,6 @@ tg.expand();
 const verticalLinePlugin = {
   id: 'verticalLine',
   beforeDraw: (chart) => {
-    // Проверяем, что tooltip существует и есть активные точки
     if (chart.tooltip && chart.tooltip._active && chart.tooltip._active.length) {
       const activePoint = chart.tooltip._active[0];
       const ctx = chart.ctx;
@@ -235,6 +234,15 @@ function openIndexView(indexType) {
   document.getElementById('indexHintBtn').classList.add('hidden');
   document.getElementById('indexHintText').classList.add('hidden');
 
+  // Показатели
+  const statsBtn = document.getElementById('indexStatsBtn');
+  statsBtn.style.display = 'block';
+  statsBtn.onclick = async () => {
+    const rows = await loadIndexStats();
+    const html = rows.map(r => `<div class="stats-row"><span class="stats-label">${r.label}</span><span class="stats-value">${r.value}</span></div>`).join('');
+    openStats(titles[indexType], html);
+  };
+
   document.getElementById('indexDetailView').classList.remove('hidden');
   renderIndexDetail(indexType, { days: 365 });
 }
@@ -346,6 +354,17 @@ function openStockView(ticker, name) {
   document.getElementById('stockHintBtn').classList.add('hidden');
   document.getElementById('stockHintText').classList.add('hidden');
 
+  // Показатели
+  const statsBtn = document.getElementById('stockStatsBtn');
+  statsBtn.style.display = 'block';
+  statsBtn.onclick = async () => {
+    statsBtn.textContent = 'Загрузка...';
+    const rows = await loadStockStats(ticker);
+    statsBtn.textContent = '📊 Показатели';
+    const html = rows.map(r => `<div class="stats-row"><span class="stats-label">${r.label}</span><span class="stats-value">${r.value}</span></div>`).join('');
+    openStats(ticker, html);
+  };
+
   document.getElementById('stockView').classList.remove('hidden');
   renderChart('stock', ticker, { days: 365 });
 }
@@ -455,6 +474,18 @@ function openCryptoView(coin) {
   document.getElementById('cryptoTitle').textContent = names[coin] || coin;
   document.querySelectorAll('#cryptoDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#cryptoDetailPeriods .period-btn[data-days="365"]')?.classList.add('active');
+
+  // Показатели
+  const statsBtn = document.getElementById('cryptoStatsBtn');
+  statsBtn.style.display = 'block';
+  statsBtn.onclick = async () => {
+    statsBtn.textContent = 'Загрузка...';
+    const rows = await loadCryptoStats(coin);
+    statsBtn.textContent = '📊 Показатели';
+    const html = rows.map(r => `<div class="stats-row"><span class="stats-label">${r.label}</span><span class="stats-value">${r.value}</span></div>`).join('');
+    openStats(coin.toUpperCase(), html);
+  };
+
   document.getElementById('cryptoView').classList.remove('hidden');
   renderCryptoDetail(coin, { days: 365 });
 }
@@ -471,7 +502,6 @@ document.getElementById('cryptoBack').addEventListener('click', closeCryptoView)
 // ============================================
 async function loadSP500History(period) {
   const days = period.days;
-  
   const url = `${PROXY}?url=sp500%2Fhistory&days=${days}`;
   
   const response = await fetch(url);
@@ -479,11 +509,8 @@ async function loadSP500History(period) {
   
   const text = await response.text();
   let data;
-  try {
-    data = JSON.parse(text);
-  } catch (e) {
-    throw new Error('Ответ не JSON: ' + text.slice(0, 100));
-  }
+  try { data = JSON.parse(text); }
+  catch (e) { throw new Error('Ответ не JSON: ' + text.slice(0, 100)); }
 
   if (!data || !data.labels || data.labels.length === 0) {
     throw new Error('Нет данных S&P 500');
@@ -537,13 +564,8 @@ async function loadCurrencyHistory(baseCurrency, period) {
 // ============================================
 async function loadCryptoHistory(symbol, period) {
   const pairMap = { 
-    'bitcoin': 'XBTUSD', 
-    'gram': 'TONUSD', 
-    'ethereum': 'ETHUSD',
-    'solana': 'SOLUSD',
-    'tron': 'TRXUSD',
-    'bnb': 'BNBUSD',
-    'litecoin': 'LTCUSD'
+    'bitcoin': 'XBTUSD', 'gram': 'TONUSD', 'ethereum': 'ETHUSD',
+    'solana': 'SOLUSD', 'tron': 'TRXUSD', 'bnb': 'BNBUSD', 'litecoin': 'LTCUSD'
   };
   const pair = pairMap[symbol] || symbol;
   const is24h = period.hours === 24;
@@ -562,15 +584,11 @@ async function loadCryptoHistory(symbol, period) {
 // Отрисовка графиков
 // ============================================
 function drawSimpleChart(canvasEl, statusEl, data, label) {
-  // ✅ Уничтожаем старый график, если он привязан к этому canvas
   const existingChart = Chart.getChart(canvasEl);
-  if (existingChart) {
-    existingChart.destroy();
-  }
+  if (existingChart) existingChart.destroy();
 
   const color = getTrendColor(data.values);
   const ctx = canvasEl.getContext('2d');
-  
   const gradient = ctx.createLinearGradient(0, 0, 0, 300);
   gradient.addColorStop(0, color.background);
   gradient.addColorStop(1, 'rgba(0,0,0,0)');
@@ -584,14 +602,9 @@ function drawSimpleChart(canvasEl, statusEl, data, label) {
         data: data.values, 
         borderColor: color.border, 
         backgroundColor: gradient, 
-        fill: true, 
-        tension: 0.3, 
-        pointRadius: 0, 
-        pointHoverRadius: 6, 
-        pointHoverBackgroundColor: color.border, 
-        pointHoverBorderColor: '#fff', 
-        pointHoverBorderWidth: 2, 
-        borderWidth: 2 
+        fill: true, tension: 0.3, pointRadius: 0, pointHoverRadius: 6, 
+        pointHoverBackgroundColor: color.border, pointHoverBorderColor: '#fff', 
+        pointHoverBorderWidth: 2, borderWidth: 2 
       }] 
     }, 
     options: getChartOptions() 
@@ -599,7 +612,6 @@ function drawSimpleChart(canvasEl, statusEl, data, label) {
   
   const last = data.values[data.values.length - 1], first = data.values[0];
   const change = ((last - first) / first * 100).toFixed(2);
-  
   const statusColor = change > 0 ? '#26a269' : (change < 0 ? '#e01b24' : '#888');
   statusEl.innerHTML = `Текущее: $${last.toFixed(2)} <span style="color: ${statusColor}">(${change > 0 ? '+' : ''}${change}%)</span>`;
   
@@ -628,9 +640,7 @@ async function renderIndexDetail(indexType, period) {
       data = await loadSP500History(period);
       label = 'S&P 500';
     }
-    if (!data || !data.values || data.values.length === 0) {
-      throw new Error('Данные пустые');
-    }
+    if (!data || !data.values || data.values.length === 0) throw new Error('Данные пустые');
     drawSimpleChart(canvasEl, statusEl, data, label);
   } catch (e) { 
     statusEl.textContent = 'Ошибка: ' + e.message; 
@@ -670,7 +680,6 @@ document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(btn => {
     
     document.getElementById('indexHintBtn').classList.toggle('hidden', days !== 3);
     if (days !== 3) document.getElementById('indexHintText').classList.add('hidden');
-
     if (currentIndex) renderIndexDetail(currentIndex, { days });
   });
 });
@@ -738,6 +747,89 @@ document.querySelectorAll('.wallet-card').forEach(card => {
     card.style.transition = 'transform 0.3s ease';
   });
 });
+
+// ============================================
+// Статистика и показатели
+// ============================================
+function openStats(title, content) {
+  document.getElementById('statsTitle').textContent = title;
+  document.getElementById('statsContent').innerHTML = content;
+  document.getElementById('statsModal').classList.remove('hidden');
+}
+
+document.getElementById('closeStatsBtn')?.addEventListener('click', () => {
+  document.getElementById('statsModal').classList.add('hidden');
+});
+
+document.getElementById('statsModal')?.addEventListener('click', (e) => {
+  if (e.target.id === 'statsModal') {
+    document.getElementById('statsModal').classList.add('hidden');
+  }
+});
+
+function formatNumber(num) {
+  if (num == null) return '—';
+  if (num > 1e9) return (num / 1e9).toFixed(2) + ' B';
+  if (num > 1e6) return (num / 1e6).toFixed(2) + ' M';
+  return num.toLocaleString('ru-RU');
+}
+
+async function loadStockStats(ticker) {
+  try {
+    const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${ticker}?modules=summaryDetail,defaultKeyStatistics,financialData`;
+    const data = await fetchJSONViaProxy(url);
+    const result = data.quoteSummary?.result?.[0];
+    if (!result) throw new Error('Нет данных');
+    
+    const summary = result.summaryDetail || {};
+    const keyStats = result.defaultKeyStatistics || {};
+    const finData = result.financialData || {};
+    
+    return [
+      { label: 'Капитализация', value: formatNumber(summary.marketCap?.raw) },
+      { label: 'P/E (Текущий)', value: summary.trailingPE?.raw?.toFixed(2) || '—' },
+      { label: 'P/E (Форвардный)', value: summary.forwardPE?.raw?.toFixed(2) || '—' },
+      { label: 'P/S', value: keyStats.priceToSalesTrailing12Months?.raw?.toFixed(2) || '—' },
+      { label: 'Выручка (TTM)', value: formatNumber(finData.totalRevenue?.raw) },
+      { label: 'EBITDA', value: formatNumber(finData.ebitda?.raw) },
+      { label: 'Див. доходность', value: summary.dividendYield?.raw ? (summary.dividendYield.raw * 100).toFixed(2) + '%' : '—' },
+    ];
+  } catch (e) {
+    return [{ label: 'Ошибка', value: 'Не удалось загрузить данные: ' + e.message }];
+  }
+}
+
+async function loadCryptoStats(symbol) {
+  try {
+    const idMap = { bitcoin: 'bitcoin', gram: 'the-open-network', ethereum: 'ethereum', solana: 'solana', tron: 'tron', bnb: 'binancecoin', litecoin: 'litecoin' };
+    const coinId = idMap[symbol];
+    if (!coinId) throw new Error('Неизвестная монета');
+    
+    const url = `https://api.coingecko.com/api/v3/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false`;
+    const data = await fetchJSONViaProxy(url);
+    const md = data.market_data;
+    
+    return [
+      { label: 'Капитализация', value: formatNumber(md.market_cap.usd) + ' $' },
+      { label: 'Объём (24ч)', value: formatNumber(md.total_volume.usd) + ' $' },
+      { label: 'Циркулирующее предложение', value: formatNumber(md.circulating_supply) + ' ' + data.symbol.toUpperCase() },
+      { label: 'Максимальное предложение', value: formatNumber(md.max_supply) + ' ' + data.symbol.toUpperCase() },
+      { label: 'Изменение (24ч)', value: md.price_change_percentage_24h?.toFixed(2) + '%' },
+      { label: 'Изменение (7д)', value: md.price_change_percentage_7d?.toFixed(2) + '%' },
+    ];
+  } catch (e) {
+    return [{ label: 'Ошибка', value: 'Не удалось загрузить данные: ' + e.message }];
+  }
+}
+
+async function loadIndexStats() {
+  return [
+    { label: 'Страна', value: 'США' },
+    { label: 'Кол-во компаний', value: '500' },
+    { label: 'Период пересмотра', value: 'Ежеквартально' },
+    { label: 'Вес топ-10', value: '~35%' },
+  ];
+}
 
 // ============================================
 // Блокнот инвестора
