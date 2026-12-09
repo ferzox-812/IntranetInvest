@@ -9,7 +9,6 @@ tg.ready();
 tg.expand();
 
 // ============================================
-// ============================================
 // Плагин для вертикальной пунктирной линии
 // ============================================
 const verticalLinePlugin = {
@@ -29,13 +28,6 @@ const verticalLinePlugin = {
       ctx.lineTo(x, bottomY);
       ctx.lineWidth = 1;
       ctx.strokeStyle = '#aaaaaa';
-      ctx.setLineDash([5, 5]);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-};
-Chart.register(verticalLinePlugin);
       ctx.setLineDash([5, 5]);
       ctx.stroke();
       ctx.restore();
