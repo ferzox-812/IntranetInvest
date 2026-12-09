@@ -335,6 +335,7 @@
         </div>
         <canvas id="stockChart"></canvas>
         <p id="stockChartStatus" class="status">Загрузка данных...</p>
+        <button class="btn-stats" id="stockStatsBtn" style="display:none;">📊 Показатели</button>
         <div style="text-align: center; margin-top: 12px;">
           <button class="hint-btn hidden" id="stockHintBtn" onclick="toggleHint('stockHintText')">Почему нет данных за сегодня?</button>
           <div id="stockHintText" class="hint-text hidden">
@@ -359,7 +360,7 @@
         </div>
         <canvas id="indexDetailChart"></canvas>
         <p id="indexDetailStatus" class="status">Загрузка данных...</p>
-        
+        <button class="btn-stats" id="indexStatsBtn" style="display:none;">📊 Показатели</button>
         <div style="text-align: center; margin-top: 12px;">
           <button class="hint-btn hidden" id="indexHintBtn" onclick="toggleHint('indexHintText')">Почему нет данных за сегодня?</button>
           <div id="indexHintText" class="hint-text hidden">
@@ -402,8 +403,22 @@
         </div>
         <canvas id="cryptoDetailChart"></canvas>
         <p id="cryptoDetailStatus" class="status">Загрузка данных...</p>
+        <button class="btn-stats" id="cryptoStatsBtn" style="display:none;">📊 Показатели</button>
       </div>
     </section>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПОКАЗАТЕЛИ -->
+    <div id="statsModal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h3 id="statsTitle" style="margin: 0; font-size: 18px; color: var(--accent);">—</h3>
+          <button id="closeStatsBtn" style="background: none; border: none; font-size: 24px; color: var(--text-muted); cursor: pointer;">×</button>
+        </div>
+        <div id="statsContent" style="font-size: 14px; line-height: 1.6; color: var(--text-color);">
+          Загрузка...
+        </div>
+      </div>
+    </div>
 
   </main>
 
