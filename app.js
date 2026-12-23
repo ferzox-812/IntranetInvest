@@ -946,25 +946,42 @@ let currentMoexTicker = null;
 // iss.meta=off + iss.only + securities.columns — оставляем только 4 нужных поля,
 // ответ ~10-20 КБ вместо 114 КБ, обрезка исключена.
 async function loadTopStocks() {
-  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities&securities.columns=SECID,SHORTNAME,PREVPRICE,VALTODAY';
+  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities,marketdata&securities.columns=SECID,SHORTNAME,PREVPRICE&marketdata.columns=SECID,VALTODAY';
   const data = await fetchJSONViaProxy(url);
-  const cols = data.securities.columns;
-  const rows = data.securities.data;
-  const secIdx = cols.indexOf('SECID');
-  const nameIdx = cols.indexOf('SHORTNAME');
-  const priceIdx = cols.indexOf('PREVPRICE');
-  const valIdx = cols.indexOf('VALTODAY');
 
-  if (secIdx === -1 || priceIdx === -1 || valIdx === -1) {
-    throw new Error('MOEX не вернул нужные колонки: ' + cols.join(','));
+  // Блок securities
+  const secCols = data.securities.columns;
+  const secRows = data.securities.data;
+  const secIdx = secCols.indexOf('SECID');
+  const nameIdx = secCols.indexOf('SHORTNAME');
+  const priceIdx = secCols.indexOf('PREVPRICE');
+
+  if (secIdx === -1 || priceIdx === -1) {
+    throw new Error('MOEX securities: нет нужных колонок: ' + secCols.join(','));
   }
 
-  return rows
+  // Блок marketdata
+  const mdCols = data.marketdata.columns;
+  const mdRows = data.marketdata.data;
+  const mdSecIdx = mdCols.indexOf('SECID');
+  const valIdx = mdCols.indexOf('VALTODAY');
+
+  if (mdSecIdx === -1 || valIdx === -1) {
+    throw new Error('MOEX marketdata: нет нужных колонок: ' + mdCols.join(','));
+  }
+
+  // Собираем VALTODAY по SECID
+  const volumeMap = {};
+  for (const r of mdRows) {
+    volumeMap[r[mdSecIdx]] = r[valIdx];
+  }
+
+  return secRows
     .map(r => ({
       ticker: r[secIdx],
       name: r[nameIdx],
       price: r[priceIdx],
-      volume: r[valIdx]
+      volume: volumeMap[r[secIdx]] || 0
     }))
     .filter(s => s.price != null)
     .sort((a, b) => (b.volume || 0) - (a.volume || 0))
