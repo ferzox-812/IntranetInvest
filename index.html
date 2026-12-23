@@ -322,7 +322,7 @@
         <div id="indexList" class="list">
           <div class="stock-row" data-index="sp500" style="cursor: pointer;">
             <div>
-              <div class="stock-ticker">🇺🇸 S&P 500</div>
+              <div class="stock-ticker">🇺🇸 S&amp;P 500</div>
               <div class="stock-name">Индекс 500 крупнейших компаний США</div>
             </div>
             <div class="stock-price" id="sp500PriceList">—</div>
@@ -410,6 +410,12 @@
         </div>
         <canvas id="moexStockChart"></canvas>
         <p id="moexStockChartStatus" class="status">Загрузка данных...</p>
+        <div style="text-align: center; margin-top: 12px;">
+          <button class="hint-btn hidden" id="moexStockHintBtn" onclick="toggleHint('moexStockHintText')">Почему нет данных за сегодня?</button>
+          <div id="moexStockHintText" class="hint-text hidden">
+            Бесплатные API имеют задержку. Данные по российским акциям могут обновляться с задержкой или после закрытия торгов.
+          </div>
+        </div>
       </div>
     </section>
 
