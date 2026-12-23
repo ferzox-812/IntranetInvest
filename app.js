@@ -954,16 +954,9 @@ async function loadTopStocks() {
   const lastIdx = cols.indexOf('LAST');
   const valIdx = cols.indexOf('VALTODAY');
 
-  return rows
-    .map(r => ({
-      ticker: r[secIdx],
-      name: r[nameIdx],
-      price: r[lastIdx],
-      volume: r[valIdx]
-    }))
-    .filter(s => s.price && s.volume)
-    .sort((a, b) => b.volume - a.volume)
-    .slice(0, 100);
+ console.log('COLS:', cols);
+console.log('SAMPLE ROW:', rows[0]);
+return rows.slice(0, 5).map(r => ({ ticker: r[secIdx], name: r[nameIdx], price: r[lastIdx], volume: r[valIdx] }));
 }
 
 // История по российской акции через MOEX ISS
