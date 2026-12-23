@@ -945,18 +945,25 @@ let currentMoexTicker = null;
 // Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100
 // iss.only + securities.columns — оставляем только 4 нужных поля, ответ крошечный
 async function loadTopStocks() {
-  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities&securities.columns=SECID,SHORTNAME,LAST,VALTODAY';
+  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off';
   const data = await fetchJSONViaProxy(url);
   const cols = data.securities.columns;
   const rows = data.securities.data;
   const secIdx = cols.indexOf('SECID');
   const nameIdx = cols.indexOf('SHORTNAME');
-  const lastIdx = cols.indexOf('LAST');
+  const priceIdx = cols.indexOf('PREVPRICE');
   const valIdx = cols.indexOf('VALTODAY');
 
- console.log('COLS:', cols);
-console.log('SAMPLE ROW:', rows[0]);
-return rows.slice(0, 5).map(r => ({ ticker: r[secIdx], name: r[nameIdx], price: r[lastIdx], volume: r[valIdx] }));
+  return rows
+    .map(r => ({
+      ticker: r[secIdx],
+      name: r[nameIdx],
+      price: r[priceIdx],
+      volume: r[valIdx]
+    }))
+    .filter(s => s.price && s.volume)
+    .sort((a, b) => b.volume - a.volume)
+    .slice(0, 100);
 }
 
 // История по российской акции через MOEX ISS
