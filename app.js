@@ -197,7 +197,6 @@ function switchTab(name) {
   }
 }
 
-// Плитки на главной: «Акции» ведёт на экран выбора рынка
 document.querySelectorAll('.home-tile').forEach(tile => {
   tile.addEventListener('click', () => {
     const target = tile.dataset.target;
@@ -208,7 +207,6 @@ document.querySelectorAll('.home-tile').forEach(tile => {
 document.querySelectorAll('.crypto-buy-banner').forEach(banner => banner.addEventListener('click', () => switchTab(banner.dataset.target)));
 document.querySelectorAll('.back-btn[data-back]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.back)));
 
-// Кнопки выбора рынка на экране stocksChoice
 document.querySelectorAll('[data-target-tab]').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.targetTab));
 });
@@ -945,8 +943,9 @@ let allMoexStocks = [];
 let currentMoexTicker = null;
 
 // Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100
+// iss.meta=off — убираем огромный блок metadata, чтобы ответ не обрезался
 async function loadTopStocks() {
-  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json';
+  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off';
   const data = await fetchJSONViaProxy(url);
   const cols = data.securities.columns;
   const rows = data.securities.data;
@@ -973,7 +972,7 @@ async function loadMoexHistory(ticker, period) {
   const from = new Date();
   from.setDate(from.getDate() - days);
   const fromStr = from.toISOString().slice(0, 10);
-  const url = `https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/${ticker}.json?from=${fromStr}`;
+  const url = `https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/${ticker}.json?from=${fromStr}&iss.meta=off`;
   const data = await fetchJSONViaProxy(url);
   const history = data.history;
   const cols = history.columns;
