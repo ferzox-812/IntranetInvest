@@ -925,6 +925,30 @@ if (typeof lottie !== 'undefined') {
   lottie.loadAnimation({ container: document.getElementById('supportAnimation'), renderer: 'svg', loop: true, autoplay: true, path: 'support.json' });
 }
 
+// Получение списка акций TQBR, сортировка по объёму торгов, топ-100
+async function loadTopStocks() {
+  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json';
+  const data = await fetchViaProxy(url);
+  const cols = data.securities.columns;
+  const rows = data.securities.data;
+  const secIdx = cols.indexOf('SECID');
+  const nameIdx = cols.indexOf('SHORTNAME');
+  const lastIdx = cols.indexOf('LAST');
+  const valIdx = cols.indexOf('VALTODAY');
+
+  const stocks = rows
+    .map(r => ({
+      ticker: r[secIdx],
+      name: r[nameIdx],
+      price: r[lastIdx],
+      volume: r[valIdx]
+    }))
+    .filter(s => s.price && s.volume)  // 过滤无成交的
+    .sort((a, b) => b.volume - a.volume)
+    .slice(0, 100);
+
+  return stocks;
+}
 // ============================================
 // Старт
 // ============================================
