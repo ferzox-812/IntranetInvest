@@ -196,7 +196,12 @@ function switchTab(name) {
   }
 }
 
-document.querySelectorAll('.home-tile').forEach(tile => tile.addEventListener('click', () => switchTab(tile.dataset.target)));
+document.querySelectorAll('.home-tile').forEach(tile => {
+  tile.addEventListener('click', () => {
+    const target = tile.dataset.target;
+    switchTab(target === 'stocks' ? 'stocksChoice' : target);
+  });
+});
 document.querySelectorAll('.crypto-buy-banner').forEach(banner => banner.addEventListener('click', () => switchTab(banner.dataset.target)));
 document.querySelectorAll('.back-btn[data-back]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.back)));
 
