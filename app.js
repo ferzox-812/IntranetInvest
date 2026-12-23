@@ -204,6 +204,9 @@ document.querySelectorAll('.home-tile').forEach(tile => {
 });
 document.querySelectorAll('.crypto-buy-banner').forEach(banner => banner.addEventListener('click', () => switchTab(banner.dataset.target)));
 document.querySelectorAll('.back-btn[data-back]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.back)));
+document.querySelectorAll('[data-target-tab]').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.targetTab));
+});
 
 document.getElementById('notepadBtn').addEventListener('click', () => switchTab('notepad'));
 
