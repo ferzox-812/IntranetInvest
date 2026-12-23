@@ -1033,9 +1033,18 @@ function renderMoexStocksRows(stocks) {
   listEl.innerHTML = stocks.map(s => {
     const priceText = s.price != null ? `${s.price.toFixed(2)} ₽` : '—';
     const logoUrl = `https://logoapi.sh/ticker/${s.ticker}.svg`;
+    const fallback = s.ticker.slice(0, 3).toUpperCase();
+
     return `<div class="stock-row" data-ticker="${s.ticker}" data-name="${s.name || ''}">
       <div style="display: flex; align-items: center; gap: 10px;">
-        <img src="${logoUrl}" style="width: 24px; height: 24px; border-radius: 4px;" alt="${s.ticker}">
+        <div style="position: relative; width: 24px; height: 24px; flex-shrink: 0;">
+          <img src="${logoUrl}" style="width: 24px; height: 24px; border-radius: 4px; position: absolute; top: 0; left: 0;"
+               alt="${s.ticker}"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+          <div style="display: none; width: 24px; height: 24px; border-radius: 4px; background: var(--accent, #8b5cf6); color: #fff; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; position: absolute; top: 0; left: 0;">
+            ${fallback}
+          </div>
+        </div>
         <div>
           <div class="stock-ticker">${s.ticker}</div>
           <div class="stock-name">${s.name || ''}</div>
