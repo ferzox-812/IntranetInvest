@@ -61,16 +61,18 @@ function toggleTheme() {
   const isLight = document.body.classList.toggle('light-theme');
   localStorage.setItem('theme', isLight ? 'light' : 'dark');
   document.getElementById('themeIcon').textContent = isLight ? '☀️' : '🌙';
-  
+
   if (!document.querySelector('.tab[data-tab="index"]').classList.contains('hidden')) renderIndexList();
   if (!document.querySelector('.tab[data-tab="stocks"]').classList.contains('hidden')) renderStocksList();
   if (!document.querySelector('.tab[data-tab="dollar"]').classList.contains('hidden')) renderCurrencyList();
   if (!document.querySelector('.tab[data-tab="crypto"]').classList.contains('hidden')) renderCryptoList();
-  
+  if (!document.querySelector('.tab[data-tab="moex"]').classList.contains('hidden')) renderMoexStocksList();
+
   if (currentIndex && !document.getElementById('indexDetailView').classList.contains('hidden')) renderIndexDetail(currentIndex, { days: 365 });
   if (currentTicker && !document.getElementById('stockView').classList.contains('hidden')) renderChart('stock', currentTicker, { days: 365 });
   if (currentCurrency && !document.getElementById('currencyView').classList.contains('hidden')) renderCurrencyChart(currentCurrency, { days: 365 });
   if (currentCoin && !document.getElementById('cryptoView').classList.contains('hidden')) renderCryptoDetail(currentCoin, { days: 365 });
+  if (currentMoexTicker && !document.getElementById('moexStockView').classList.contains('hidden')) renderMoexChart(currentMoexTicker, { days: 365 });
 }
 
 initTheme();
@@ -111,7 +113,7 @@ function getChartOptions() {
   const isLight = document.body.classList.contains('light-theme');
   const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
   const textColor = isLight ? '#666666' : '#888888';
-  
+
   const tooltipBg = isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(20, 20, 20, 0.95)';
   const titleColor = isLight ? '#888888' : '#aaaaaa';
   const bodyColor = isLight ? '#000000' : '#ffffff';
@@ -140,9 +142,9 @@ function getChartOptions() {
             let label = context.dataset.label || '';
             if (label) label += ': ';
             if (context.parsed.y !== null) {
-              label += context.parsed.y.toLocaleString('ru-RU', { 
-                minimumFractionDigits: 2, 
-                maximumFractionDigits: 4 
+              label += context.parsed.y.toLocaleString('ru-RU', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 4
               });
             }
             return label;
@@ -173,6 +175,7 @@ const SUBTITLES = {
   dollar: 'Валюты',
   crypto: 'Криптовалюты',
   notepad: 'Блокнот',
+  moex: 'Российские акции',
 };
 
 const LOADED = {};
@@ -186,7 +189,8 @@ function switchTab(name) {
   if (name === 'stocks' && !LOADED.stocks) { LOADED.stocks = true; renderStocksList(); }
   if (name === 'dollar' && !LOADED.dollar) { LOADED.dollar = true; renderCurrencyList(); }
   if (name === 'crypto' && !LOADED.crypto) { LOADED.crypto = true; renderCryptoList(); }
-  
+  if (name === 'moex' && !LOADED.moex) { LOADED.moex = true; renderMoexStocksList(); }
+
   if (name === 'notepad' && typeof notepadDate !== 'undefined' && notepadDate) {
     notepadDate.dispatchEvent(new Event('change'));
   }
@@ -230,11 +234,10 @@ function openIndexView(indexType) {
   document.getElementById('indexDetailTitle').textContent = titles[indexType] || indexType;
   document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#indexDetailPeriods .period-btn[data-days="365"]')?.classList.add('active');
-  
+
   document.getElementById('indexHintBtn').classList.add('hidden');
   document.getElementById('indexHintText').classList.add('hidden');
 
-  // Показатели
   const statsBtn = document.getElementById('indexStatsBtn');
   statsBtn.style.display = 'block';
   statsBtn.onclick = async () => {
@@ -284,7 +287,7 @@ let allStocks = [];
 async function renderStocksList() {
   const listEl = document.getElementById('stocksList');
   listEl.innerHTML = '<p class="status">Загрузка акций...</p>';
-  
+
   try {
     const results = [];
     for (let i = 0; i < TOP_STOCKS.length; i += 5) {
@@ -316,13 +319,13 @@ async function renderStocksList() {
 function renderStocksRows(stocks) {
   const listEl = document.getElementById('stocksList');
   if (stocks.length === 0) { listEl.innerHTML = `<p class="status">Ничего не найдено</p>`; return; }
-  
+
   listEl.innerHTML = stocks.map(s => {
     const changeClass = s.change > 0 ? 'up' : (s.change < 0 ? 'down' : '');
     const changeText = s.change != null ? `${s.change > 0 ? '+' : ''}${s.change.toFixed(2)}%` : '—';
-    
+
     const logoUrl = `https://logoapi.sh/ticker/${s.ticker}.svg`;
-    
+
     return `<div class="stock-row" data-ticker="${s.ticker}" data-name="${s.name || ''}">
       <div style="display: flex; align-items: center; gap: 10px;">
         <img src="${logoUrl}" style="width: 24px; height: 24px; border-radius: 4px;" alt="${s.ticker}">
@@ -335,7 +338,7 @@ function renderStocksRows(stocks) {
       <div class="stock-change ${changeClass}">${changeText}</div>
     </div>`;
   }).join('');
-  
+
   listEl.querySelectorAll('.stock-row').forEach(row => row.addEventListener('click', () => openStockView(row.dataset.ticker, row.dataset.name)));
 }
 
@@ -348,13 +351,12 @@ function openStockView(ticker, name) {
   currentTicker = ticker;
   document.getElementById('stockTitle').textContent = ticker;
   document.getElementById('stockSubtitle').textContent = name || '';
-  
+
   document.querySelectorAll('#stockPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#stockPeriods .period-btn[data-days="365"]')?.classList.add('active');
   document.getElementById('stockHintBtn').classList.add('hidden');
   document.getElementById('stockHintText').classList.add('hidden');
 
-  // Показатели
   const statsBtn = document.getElementById('stockStatsBtn');
   statsBtn.style.display = 'block';
   statsBtn.onclick = async () => {
@@ -367,7 +369,7 @@ function openStockView(ticker, name) {
       currentPrice = dataArr[dataArr.length - 1];
       change = ((currentPrice - dataArr[0]) / dataArr[0] * 100);
     }
-    
+
     const rows = await loadStockStats(ticker, currentPrice, change);
     statsBtn.textContent = '📊 Показатели';
     const html = rows.map(r => `<div class="stats-row"><span class="stats-label">${r.label}</span><span class="stats-value">${r.value}</span></div>`).join('');
@@ -443,20 +445,20 @@ async function renderCryptoList() {
       loadCryptoHistory('bnb', { days: 7 }),
       loadCryptoHistory('litecoin', { days: 7 })
     ]);
-    
+
     const update = (data, priceId) => {
       const el = document.getElementById(priceId);
       if (data.values.length > 0) el.textContent = `$${data.values[data.values.length - 1].toFixed(2)}`;
     };
-    
-    update(btc, 'btcPriceList'); 
-    update(gram, 'tonPriceList'); 
+
+    update(btc, 'btcPriceList');
+    update(gram, 'tonPriceList');
     update(eth, 'ethPriceList');
     update(sol, 'solPriceList');
     update(trx, 'trxPriceList');
     update(bnb, 'bnbPriceList');
     update(ltc, 'ltcPriceList');
-    
+
   } catch (e) { console.error('Ошибка списка крипты:', e); }
 }
 
@@ -471,9 +473,9 @@ let currentCoin = null;
 
 function openCryptoView(coin) {
   currentCoin = coin;
-  const names = { 
-    bitcoin: 'Bitcoin (BTC)', 
-    gram: 'Gram (GRAM)', 
+  const names = {
+    bitcoin: 'Bitcoin (BTC)',
+    gram: 'Gram (GRAM)',
     ethereum: 'Ethereum (ETH)',
     solana: 'Solana (SOL)',
     tron: 'TRON (TRX)',
@@ -484,7 +486,6 @@ function openCryptoView(coin) {
   document.querySelectorAll('#cryptoDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#cryptoDetailPeriods .period-btn[data-days="365"]')?.classList.add('active');
 
-  // Показатели
   const statsBtn = document.getElementById('cryptoStatsBtn');
   statsBtn.style.display = 'block';
   statsBtn.onclick = async () => {
@@ -521,10 +522,10 @@ document.getElementById('cryptoBack').addEventListener('click', closeCryptoView)
 async function loadSP500History(period) {
   const days = period.days;
   const url = `${PROXY}?url=sp500%2Fhistory&days=${days}`;
-  
+
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  
+
   const text = await response.text();
   let data;
   try { data = JSON.parse(text); }
@@ -546,14 +547,14 @@ async function loadYahooHistory(ticker, period) {
   const start = end - (days * 24 * 60 * 60);
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?period1=${start}&period2=${end}&interval=1d`;
   const data = await fetchJSONViaProxy(url);
-  
+
   if (!data.chart || !data.chart.result || !data.chart.result[0]) throw new Error(`Нет данных для ${ticker}`);
-  
+
   const result = data.chart.result[0];
   const timestamps = result.timestamp;
   const closes = result.indicators.quote[0].close;
   const labels = [], values = [];
-  
+
   for (let i = 0; i < timestamps.length; i++) {
     if (closes[i] !== null) {
       labels.push(new Date(timestamps[i] * 1000).toISOString().slice(0, 10));
@@ -581,7 +582,7 @@ async function loadCurrencyHistory(baseCurrency, period) {
 // Загрузка Крипты (Kraken)
 // ============================================
 async function loadCryptoHistory(symbol, period) {
-  const pairMap = { 
+  const pairMap = {
     'bitcoin': 'XBTUSD', 'gram': 'TONUSD', 'ethereum': 'ETHUSD',
     'solana': 'SOLUSD', 'tron': 'TRXUSD', 'bnb': 'BNBUSD', 'litecoin': 'LTCUSD'
   };
@@ -611,28 +612,28 @@ function drawSimpleChart(canvasEl, statusEl, data, label) {
   gradient.addColorStop(0, color.background);
   gradient.addColorStop(1, 'rgba(0,0,0,0)');
 
-  const chart = new Chart(ctx, { 
-    type: 'line', 
-    data: { 
-      labels: data.labels, 
-      datasets: [{ 
-        label: label, 
-        data: data.values, 
-        borderColor: color.border, 
-        backgroundColor: gradient, 
-        fill: true, tension: 0.3, pointRadius: 0, pointHoverRadius: 6, 
-        pointHoverBackgroundColor: color.border, pointHoverBorderColor: '#fff', 
-        pointHoverBorderWidth: 2, borderWidth: 2 
-      }] 
-    }, 
-    options: getChartOptions() 
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.labels,
+      datasets: [{
+        label: label,
+        data: data.values,
+        borderColor: color.border,
+        backgroundColor: gradient,
+        fill: true, tension: 0.3, pointRadius: 0, pointHoverRadius: 6,
+        pointHoverBackgroundColor: color.border, pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2, borderWidth: 2
+      }]
+    },
+    options: getChartOptions()
   });
-  
+
   const last = data.values[data.values.length - 1], first = data.values[0];
   const change = ((last - first) / first * 100).toFixed(2);
   const statusColor = change > 0 ? '#26a269' : (change < 0 ? '#e01b24' : '#888');
   statusEl.innerHTML = `Текущее: $${last.toFixed(2)} <span style="color: ${statusColor}">(${change > 0 ? '+' : ''}${change}%)</span>`;
-  
+
   return chart;
 }
 
@@ -650,7 +651,7 @@ async function renderIndexDetail(indexType, period) {
   const statusEl = document.getElementById('indexDetailStatus');
   const canvasEl = document.getElementById('indexDetailChart');
   statusEl.textContent = 'Загрузка...';
-  
+
   try {
     let data;
     let label;
@@ -660,8 +661,8 @@ async function renderIndexDetail(indexType, period) {
     }
     if (!data || !data.values || data.values.length === 0) throw new Error('Данные пустые');
     drawSimpleChart(canvasEl, statusEl, data, label);
-  } catch (e) { 
-    statusEl.textContent = 'Ошибка: ' + e.message; 
+  } catch (e) {
+    statusEl.textContent = 'Ошибка: ' + e.message;
   }
 }
 
@@ -695,7 +696,7 @@ document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(btn => {
     document.querySelectorAll('#indexDetailPeriods .period-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const days = parseInt(btn.dataset.days);
-    
+
     document.getElementById('indexHintBtn').classList.toggle('hidden', days !== 3);
     if (days !== 3) document.getElementById('indexHintText').classList.add('hidden');
     if (currentIndex) renderIndexDetail(currentIndex, { days });
@@ -757,7 +758,7 @@ document.querySelectorAll('.wallet-card').forEach(card => {
     const rect = card.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     card.style.transform = `scale(0.98) translate(${(x - rect.width/2)/80}px, ${(y - rect.height/2)/80}px)`;
-    card.style.transition = 'transform 0.1s ease'; 
+    card.style.transition = 'transform 0.1s ease';
   });
 
   card.addEventListener('mouseleave', () => {
@@ -797,13 +798,13 @@ async function loadStockStats(ticker, currentPrice, change) {
     const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${ticker}?modules=summaryDetail,defaultKeyStatistics,financialData`;
     const data = await fetchJSONViaProxy(url);
     const result = data.quoteSummary?.result?.[0];
-    
+
     if (!result) throw new Error('Нет данных');
-    
+
     const summary = result.summaryDetail || {};
     const keyStats = result.defaultKeyStatistics || {};
     const finData = result.financialData || {};
-    
+
     return [
       { label: 'Капитализация', value: formatNumber(summary.marketCap?.raw) },
       { label: 'P/E (Текущий)', value: summary.trailingPE?.raw?.toFixed(2) || '—' },
@@ -814,7 +815,6 @@ async function loadStockStats(ticker, currentPrice, change) {
       { label: 'Див. доходность', value: summary.dividendYield?.raw ? (summary.dividendYield.raw * 100).toFixed(2) + '%' : '—' },
     ];
   } catch (e) {
-    // Фолбэк: если Yahoo ответил 401 (неавторизован), показываем базовую инфу
     const changeColor = change > 0 ? '#26a269' : (change < 0 ? '#e01b24' : '#888');
     return [
       { label: 'Тикер', value: ticker },
@@ -830,13 +830,13 @@ async function loadCryptoStats(symbol, currentPrice, change) {
     const idMap = { bitcoin: 'bitcoin', gram: 'the-open-network', ethereum: 'ethereum', solana: 'solana', tron: 'tron', bnb: 'binancecoin', litecoin: 'litecoin' };
     const coinId = idMap[symbol];
     if (!coinId) throw new Error('Неизвестная монета');
-    
+
     const url = `https://api.coingecko.com/api/v3/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false`;
     const data = await fetchJSONViaProxy(url);
-    
+
     if (!data.market_data) throw new Error('Нет данных');
     const md = data.market_data;
-    
+
     return [
       { label: 'Капитализация', value: formatNumber(md.market_cap.usd) + ' $' },
       { label: 'Объём (24ч)', value: formatNumber(md.total_volume.usd) + ' $' },
@@ -846,7 +846,6 @@ async function loadCryptoStats(symbol, currentPrice, change) {
       { label: 'Изменение (7д)', value: md.price_change_percentage_7d?.toFixed(2) + '%' },
     ];
   } catch (e) {
-    // Фолбэк: если CoinGecko ответил 429 (Too Many Requests), показываем базовую инфу
     const changeColor = change > 0 ? '#26a269' : (change < 0 ? '#e01b24' : '#888');
     return [
       { label: 'Монета', value: symbol.toUpperCase() },
@@ -906,7 +905,7 @@ if (notepadDate && notepadText) {
   document.getElementById('notepadSaveBtn').addEventListener('click', () => {
     const dateKey = `notepad_${notepadDate.value}`;
     localStorage.setItem(dateKey, notepadText.value);
-    
+
     if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     const btn = document.getElementById('notepadSaveBtn');
     const originalText = btn.textContent;
@@ -925,10 +924,17 @@ if (typeof lottie !== 'undefined') {
   lottie.loadAnimation({ container: document.getElementById('supportAnimation'), renderer: 'svg', loop: true, autoplay: true, path: 'support.json' });
 }
 
-// Получение списка акций TQBR, сортировка по объёму торгов, топ-100
+// ============================================
+// РОССИЙСКИЕ АКЦИИ (MOEX)
+// ============================================
+
+let allMoexStocks = [];
+let currentMoexTicker = null;
+
+// Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100
 async function loadTopStocks() {
   const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json';
-  const data = await fetchViaProxy(url);
+  const data = await fetchJSONViaProxy(url);
   const cols = data.securities.columns;
   const rows = data.securities.data;
   const secIdx = cols.indexOf('SECID');
@@ -936,19 +942,133 @@ async function loadTopStocks() {
   const lastIdx = cols.indexOf('LAST');
   const valIdx = cols.indexOf('VALTODAY');
 
-  const stocks = rows
+  return rows
     .map(r => ({
       ticker: r[secIdx],
       name: r[nameIdx],
       price: r[lastIdx],
       volume: r[valIdx]
     }))
-    .filter(s => s.price && s.volume)  // 过滤无成交的
+    .filter(s => s.price && s.volume)
     .sort((a, b) => b.volume - a.volume)
     .slice(0, 100);
-
-  return stocks;
 }
+
+// История по российской акции через MOEX ISS
+async function loadMoexHistory(ticker, period) {
+  const days = period.days;
+  const from = new Date();
+  from.setDate(from.getDate() - days);
+  const fromStr = from.toISOString().slice(0, 10);
+  const url = `https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/${ticker}.json?from=${fromStr}`;
+  const data = await fetchJSONViaProxy(url);
+  const history = data.history;
+  const cols = history.columns;
+  const rows = history.data;
+  const dateIdx = cols.indexOf('TRADEDATE');
+  const closeIdx = cols.indexOf('CLOSE');
+  const labels = [], values = [];
+  for (const r of rows) {
+    if (r[closeIdx] != null) {
+      labels.push(r[dateIdx]);
+      values.push(r[closeIdx]);
+    }
+  }
+  return { labels, values };
+}
+
+// Список российских акций
+async function renderMoexStocksList() {
+  const listEl = document.getElementById('moexStocksList');
+  if (!listEl) return;
+  listEl.innerHTML = '<p class="status">Загрузка российских акций...</p>';
+
+  try {
+    allMoexStocks = await loadTopStocks();
+    renderMoexStocksRows(allMoexStocks);
+  } catch (e) {
+    listEl.innerHTML = `<p class="status">Ошибка: ${e.message}</p>`;
+  }
+}
+
+function renderMoexStocksRows(stocks) {
+  const listEl = document.getElementById('moexStocksList');
+  if (!listEl) return;
+  if (stocks.length === 0) { listEl.innerHTML = `<p class="status">Ничего не найдено</p>`; return; }
+
+  listEl.innerHTML = stocks.map(s => {
+    const priceText = s.price != null ? `${s.price.toFixed(2)} ₽` : '—';
+    const logoUrl = `https://logoapi.sh/ticker/${s.ticker}.svg`;
+    return `<div class="stock-row" data-ticker="${s.ticker}" data-name="${s.name || ''}">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <img src="${logoUrl}" style="width: 24px; height: 24px; border-radius: 4px;" alt="${s.ticker}">
+        <div>
+          <div class="stock-ticker">${s.ticker}</div>
+          <div class="stock-name">${s.name || ''}</div>
+        </div>
+      </div>
+      <div class="stock-price">${priceText}</div>
+    </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('.stock-row').forEach(row => {
+    row.addEventListener('click', () => openMoexStockView(row.dataset.ticker, row.dataset.name));
+  });
+}
+
+// Экран российской акции
+function openMoexStockView(ticker, name) {
+  currentMoexTicker = ticker;
+  document.getElementById('moexStockTitle').textContent = ticker;
+  document.getElementById('moexStockSubtitle').textContent = name || '';
+
+  document.querySelectorAll('#moexStockPeriods .period-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('#moexStockPeriods .period-btn[data-days="365"]')?.classList.add('active');
+
+  document.getElementById('moexStockView').classList.remove('hidden');
+  renderMoexChart(ticker, { days: 365 });
+}
+
+function closeMoexStockView() {
+  document.getElementById('moexStockView').classList.add('hidden');
+  currentMoexTicker = null;
+}
+
+async function renderMoexChart(ticker, period) {
+  const statusEl = document.getElementById('moexStockChartStatus');
+  const canvasEl = document.getElementById('moexStockChart');
+  statusEl.textContent = 'Загрузка...';
+  try {
+    const data = await loadMoexHistory(ticker, period);
+    if (!data.values.length) throw new Error('Нет данных');
+    drawSimpleChart(canvasEl, statusEl, data, ticker);
+    const last = data.values[data.values.length - 1];
+    statusEl.innerHTML = `Текущее: ${last.toFixed(2)} ₽`;
+  } catch (e) {
+    statusEl.textContent = 'Ошибка: ' + e.message;
+  }
+}
+
+// Поиск по российским акциям
+document.getElementById('moexStocksSearch')?.addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) { renderMoexStocksRows(allMoexStocks); return; }
+  renderMoexStocksRows(allMoexStocks.filter(s =>
+    s.ticker.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q)
+  ));
+});
+
+// Обработчики периодов и кнопки "назад"
+document.querySelectorAll('#moexStockPeriods .period-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#moexStockPeriods .period-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (currentMoexTicker) renderMoexChart(currentMoexTicker, { days: parseInt(btn.dataset.days) });
+  });
+});
+
+document.getElementById('moexStockBack')?.addEventListener('click', closeMoexStockView);
+
 // ============================================
 // Старт
 // ============================================
