@@ -944,6 +944,8 @@ let currentMoexTicker = null;
 
 // Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100
 // iss.only + securities.columns — оставляем только 4 нужных поля, ответ крошечный
+// Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100
+// iss.meta=off — убираем блок metadata; PREVPRICE надёжнее LAST (заполнен почти для всех)
 async function loadTopStocks() {
   const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off';
   const data = await fetchJSONViaProxy(url);
@@ -954,6 +956,10 @@ async function loadTopStocks() {
   const priceIdx = cols.indexOf('PREVPRICE');
   const valIdx = cols.indexOf('VALTODAY');
 
+  if (secIdx === -1 || priceIdx === -1 || valIdx === -1) {
+    throw new Error('MOEX не вернул нужные колонки: ' + cols.join(','));
+  }
+
   return rows
     .map(r => ({
       ticker: r[secIdx],
@@ -961,8 +967,8 @@ async function loadTopStocks() {
       price: r[priceIdx],
       volume: r[valIdx]
     }))
-    .filter(s => s.price != null)  // только цена обязательна
-    .sort((a, b) => b.volume - a.volume)
+    .filter(s => s.price != null)
+    .sort((a, b) => (b.volume || 0) - (a.volume || 0))
     .slice(0, 100);
 }
 
