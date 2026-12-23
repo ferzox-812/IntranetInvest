@@ -946,7 +946,7 @@ let currentMoexTicker = null;
 // iss.meta=off + iss.only + securities.columns — оставляем только 4 нужных поля,
 // ответ ~10-20 КБ вместо 114 КБ, обрезка исключена.
 async function loadTopStocks() {
-  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities,marketdata&securities.columns=SECID,SHORTNAME,PREVPRICE&marketdata.columns=SECID,VALTODAY';
+  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities,marketdata&securities.columns=SECID,SHORTNAME,PREVPRICE&marketdata.columns=SECID,VALTODAY,LAST,LASTTOPREVPRICE';
   const data = await fetchJSONViaProxy(url);
 
   // Блок securities
@@ -965,24 +965,37 @@ async function loadTopStocks() {
   const mdRows = data.marketdata.data;
   const mdSecIdx = mdCols.indexOf('SECID');
   const valIdx = mdCols.indexOf('VALTODAY');
+  const lastIdx = mdCols.indexOf('LAST');
+  const chgIdx = mdCols.indexOf('LASTTOPREVPRICE');
 
   if (mdSecIdx === -1 || valIdx === -1) {
     throw new Error('MOEX marketdata: нет нужных колонок: ' + mdCols.join(','));
   }
 
-  // Собираем VALTODAY по SECID
-  const volumeMap = {};
+  // Собираем marketdata по SECID
+  const mdMap = {};
   for (const r of mdRows) {
-    volumeMap[r[mdSecIdx]] = r[valIdx];
+    mdMap[r[mdSecIdx]] = {
+      volume: r[valIdx] || 0,
+      last: lastIdx !== -1 ? r[lastIdx] : null,
+      change: chgIdx !== -1 ? r[chgIdx] : null
+    };
   }
 
   return secRows
-    .map(r => ({
-      ticker: r[secIdx],
-      name: r[nameIdx],
-      price: r[priceIdx],
-      volume: volumeMap[r[secIdx]] || 0
-    }))
+    .map(r => {
+      const ticker = r[secIdx];
+      const md = mdMap[ticker] || {};
+      // Если LAST есть — показываем его, иначе PREVPRICE
+      const price = md.last != null ? md.last : r[priceIdx];
+      return {
+        ticker,
+        name: r[nameIdx],
+        price,
+        volume: md.volume,
+        change: md.change
+      };
+    })
     .filter(s => s.price != null)
     .sort((a, b) => (b.volume || 0) - (a.volume || 0))
     .slice(0, 100);
