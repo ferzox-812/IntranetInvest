@@ -961,7 +961,7 @@ async function loadTopStocks() {
       price: r[priceIdx],
       volume: r[valIdx]
     }))
-    .filter(s => s.price && s.volume)
+    .filter(s => s.price != null)  // только цена обязательна
     .sort((a, b) => b.volume - a.volume)
     .slice(0, 100);
 }
