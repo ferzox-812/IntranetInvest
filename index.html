@@ -130,13 +130,62 @@
       </footer>
     </section>
 
+    <!-- ВЫБОР РЫНКА АКЦИЙ -->
+    <section class="tab hidden" data-tab="stocksChoice">
+      <button class="back-btn" data-back="home">← Назад</button>
+      <div class="card">
+        <h3 style="margin: 0 0 12px; font-size: 16px; font-weight: 600;">Акции</h3>
+        <p class="status" style="margin: 0; text-align: left;">Выберите рынок:</p>
+      </div>
+
+      <button class="p2p-option" data-target-tab="stocks" style="width: 100%; text-align: left; cursor: pointer;">
+        <div class="p2p-option-info">
+          <span class="p2p-option-title">🇺🇸 Иностранные акции</span>
+          <span class="p2p-option-desc">Топ-20 крупнейших компаний США</span>
+        </div>
+        <span class="p2p-option-arrow">→</span>
+      </button>
+
+      <button class="p2p-option" data-target-tab="moex" style="width: 100%; text-align: left; cursor: pointer; margin-top: 8px;">
+        <div class="p2p-option-info">
+          <span class="p2p-option-title">🇷🇺 Российские акции</span>
+          <span class="p2p-option-desc">Топ-100 акций MOEX по объёму торгов</span>
+        </div>
+        <span class="p2p-option-arrow">→</span>
+      </button>
+
+      <footer class="footer">
+        <a href="https://t.me/intronettx" target="_blank" class="footer-link">By Intranet</a>
+        <div class="footer-sub-text">
+          Выявили техническую проблему? Обратитесь к <a href="https://t.me/freakywa" target="_blank" class="owner-link">Intranet Owner</a>
+        </div>
+      </footer>
+    </section>
+
     <!-- АКЦИИ (СПИСОК) -->
     <section class="tab hidden" data-tab="stocks">
-      <button class="back-btn" data-back="home">← Назад</button>
+      <button class="back-btn" data-back="stocksChoice">← Назад</button>
       <div class="card">
         <input type="text" class="search-input" id="stocksSearch" placeholder="Поиск: тикер или название..." autocomplete="off">
         <div id="stocksList" class="list">
           <p class="status">Загрузка акций...</p>
+        </div>
+      </div>
+      <footer class="footer">
+        <a href="https://t.me/intronettx" target="_blank" class="footer-link">By Intranet</a>
+        <div class="footer-sub-text">
+          Выявили техническую проблему? Обратитесь к <a href="https://t.me/freakywa" target="_blank" class="owner-link">Intranet Owner</a>
+        </div>
+      </footer>
+    </section>
+
+    <!-- РОССИЙСКИЕ АКЦИИ (СПИСОК) -->
+    <section class="tab hidden" data-tab="moex">
+      <button class="back-btn" data-back="stocksChoice">← Назад</button>
+      <div class="card">
+        <input type="text" class="search-input" id="moexStocksSearch" placeholder="Поиск: тикер или название..." autocomplete="off">
+        <div id="moexStocksList" class="list">
+          <p class="status">Загрузка российских акций...</p>
         </div>
       </div>
       <footer class="footer">
@@ -292,25 +341,25 @@
     <!-- БЛОКНОТ -->
     <section class="tab hidden" data-tab="notepad">
       <button class="back-btn" data-back="home">← Назад</button>
-      
+
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
           <h3 style="margin: 0; font-size: 16px; font-weight: 600;">Блокнот</h3>
           <input type="date" id="notepadDate" class="search-input" style="width: auto; margin: 0; padding: 6px 10px; font-size: 12px;">
         </div>
-        
-        <textarea 
-          id="notepadText" 
-          placeholder="Запишите сюда всякую всячину в самый лучший блокнот на земле" 
+
+        <textarea
+          id="notepadText"
+          placeholder="Запишите сюда всякую всячину в самый лучший блокнот на земле"
           style="width: 100%; height: 200px; background: var(--bg-color); border: 1px solid var(--card-border); border-radius: 10px; padding: 12px; color: var(--text-color); font-family: inherit; font-size: 14px; resize: none; outline: none; transition: border-color 0.15s;"
         ></textarea>
-        
+
         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px;">
           <span id="notepadCounter" style="font-size: 12px; opacity: 0.6;">0 / 5000</span>
           <button id="notepadSaveBtn" class="back-btn" style="margin: 0; background: var(--accent); color: #fff; border: none;">Сохранить</button>
         </div>
       </div>
-      
+
       <footer class="footer">
         <a href="https://t.me/intronettx" target="_blank" class="footer-link">By Intranet</a>
         <div class="footer-sub-text">
@@ -345,11 +394,30 @@
       </div>
     </section>
 
+    <!-- ЭКРАН РОССИЙСКОЙ АКЦИИ -->
+    <section id="moexStockView" class="stock-view hidden">
+      <button id="moexStockBack" class="back-btn">← Назад</button>
+      <h2 id="moexStockTitle">—</h2>
+      <p id="moexStockSubtitle" class="subtitle">—</p>
+
+      <div class="card">
+        <div class="period-switch" id="moexStockPeriods">
+          <button class="period-btn" data-days="3">3Д</button>
+          <button class="period-btn" data-days="30">1М</button>
+          <button class="period-btn" data-days="180">6М</button>
+          <button class="period-btn active" data-days="365">1Г</button>
+          <button class="period-btn" data-days="1825">5Л</button>
+        </div>
+        <canvas id="moexStockChart"></canvas>
+        <p id="moexStockChartStatus" class="status">Загрузка данных...</p>
+      </div>
+    </section>
+
     <!-- ЭКРАН ИНДЕКСА (ДЕТАЛИЗАЦИЯ) -->
     <section id="indexDetailView" class="stock-view hidden">
       <button id="indexDetailBack" class="back-btn">← Назад</button>
       <h2 id="indexDetailTitle">—</h2>
-      
+
       <div class="card">
         <div class="period-switch" id="indexDetailPeriods">
           <button class="period-btn" data-days="3">3Д</button>
