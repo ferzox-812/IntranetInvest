@@ -1032,6 +1032,12 @@ function renderMoexStocksRows(stocks) {
 
   listEl.innerHTML = stocks.map(s => {
     const priceText = s.price != null ? `${s.price.toFixed(2)} ₽` : '—';
+    const changeVal = s.change != null ? Number(s.change) : null;
+    const changeClass = changeVal > 0 ? 'up' : (changeVal < 0 ? 'down' : '');
+    const changeText = changeVal != null
+      ? `${changeVal > 0 ? '+' : ''}${changeVal.toFixed(2)}%`
+      : '—';
+
     const logoUrl = `https://logoapi.sh/ticker/${s.ticker}.svg`;
     const fallback = s.ticker.slice(0, 3).toUpperCase();
 
@@ -1051,6 +1057,7 @@ function renderMoexStocksRows(stocks) {
         </div>
       </div>
       <div class="stock-price">${priceText}</div>
+      <div class="stock-change ${changeClass}">${changeText}</div>
     </div>`;
   }).join('');
 
