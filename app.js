@@ -943,8 +943,8 @@ let allMoexStocks = [];
 let currentMoexTicker = null;
 
 // Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100.
-// iss.meta=off + iss.only + securities.columns — оставляем только 4 нужных поля,
-// ответ ~10-20 КБ вместо 114 КБ, обрезка исключена.
+// securities: SECID, SHORTNAME, PREVPRICE
+// marketdata: SECID, VALTODAY, LAST, LASTTOPREVPRICE (процент изменения к предыдущему закрытию)
 async function loadTopStocks() {
   const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities,marketdata&securities.columns=SECID,SHORTNAME,PREVPRICE&marketdata.columns=SECID,VALTODAY,LAST,LASTTOPREVPRICE';
   const data = await fetchJSONViaProxy(url);
@@ -1088,6 +1088,9 @@ function openMoexStockView(ticker, name) {
   document.querySelectorAll('#moexStockPeriods .period-btn').forEach(b => b.classList.remove('active'));
   document.querySelector('#moexStockPeriods .period-btn[data-days="365"]')?.classList.add('active');
 
+  document.getElementById('moexStockHintBtn').classList.add('hidden');
+  document.getElementById('moexStockHintText').classList.add('hidden');
+
   document.getElementById('moexStockView').classList.remove('hidden');
   renderMoexChart(ticker, { days: 365 });
 }
@@ -1126,7 +1129,12 @@ document.querySelectorAll('#moexStockPeriods .period-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('#moexStockPeriods .period-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    if (currentMoexTicker) renderMoexChart(currentMoexTicker, { days: parseInt(btn.dataset.days) });
+    const days = parseInt(btn.dataset.days);
+
+    document.getElementById('moexStockHintBtn').classList.toggle('hidden', days !== 3);
+    if (days !== 3) document.getElementById('moexStockHintText').classList.add('hidden');
+
+    if (currentMoexTicker) renderMoexChart(currentMoexTicker, { days });
   });
 });
 
