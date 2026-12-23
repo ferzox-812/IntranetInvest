@@ -90,8 +90,10 @@ async function fetchViaProxy(targetUrl) {
 
 async function fetchJSONViaProxy(targetUrl) {
   const text = await fetchViaProxy(targetUrl);
+  console.log('LEN:', text.length);
+  console.log('END:', text.slice(-100));
   try { return JSON.parse(text); }
-  catch (e) { throw new Error('Ответ не JSON: ' + text.slice(0, 100)); }
+  catch (e) { throw new Error('Ответ не JSON (len=' + text.length + '): ' + text.slice(0, 100)); }
 }
 
 // ============================================
