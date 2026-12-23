@@ -942,10 +942,8 @@ if (typeof lottie !== 'undefined') {
 let allMoexStocks = [];
 let currentMoexTicker = null;
 
-// Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100
-// iss.only + securities.columns — оставляем только 4 нужных поля, ответ крошечный
-// Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100
-// iss.meta=off — убираем блок metadata; PREVPRICE надёжнее LAST (заполнен почти для всех)
+// Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100.
+// iss.meta=off — убираем блок metadata; PREVPRICE надёжнее LAST (заполнен почти для всех).
 async function loadTopStocks() {
   const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off';
   const data = await fetchJSONViaProxy(url);
@@ -978,7 +976,7 @@ async function loadMoexHistory(ticker, period) {
   const from = new Date();
   from.setDate(from.getDate() - days);
   const fromStr = from.toISOString().slice(0, 10);
-  const url = `https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/${ticker}.json?from=${fromStr}&iss.meta=off&iss.only=history&history.columns=TRADEDATE,CLOSE`;
+  const url = `https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/${ticker}.json?from=${fromStr}&iss.meta=off`;
   const data = await fetchJSONViaProxy(url);
   const history = data.history;
   const cols = history.columns;
