@@ -170,7 +170,8 @@ const SUBTITLES = {
   home: 'Главная',
   p2p: 'Приобрести криптовалюту',
   support: 'Поддержать проект',
-  stocks: 'Акции',
+  stocks: 'Иностранные акции',
+  stocksChoice: 'Акции',
   index: 'Индексы',
   dollar: 'Валюты',
   crypto: 'Криптовалюты',
@@ -196,14 +197,18 @@ function switchTab(name) {
   }
 }
 
+// Плитки на главной: «Акции» ведёт на экран выбора рынка
 document.querySelectorAll('.home-tile').forEach(tile => {
   tile.addEventListener('click', () => {
     const target = tile.dataset.target;
     switchTab(target === 'stocks' ? 'stocksChoice' : target);
   });
 });
+
 document.querySelectorAll('.crypto-buy-banner').forEach(banner => banner.addEventListener('click', () => switchTab(banner.dataset.target)));
 document.querySelectorAll('.back-btn[data-back]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.back)));
+
+// Кнопки выбора рынка на экране stocksChoice
 document.querySelectorAll('[data-target-tab]').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.targetTab));
 });
@@ -266,7 +271,7 @@ function closeIndexView() {
 document.getElementById('indexDetailBack').addEventListener('click', closeIndexView);
 
 // ============================================
-// Иностранные акции (Топ-100 через Yahoo)
+// Иностранные акции (Топ-20 через Yahoo)
 // ============================================
 const TOP_STOCKS = [
   { ticker: 'NVDA', name: 'NVIDIA' },
@@ -1066,7 +1071,7 @@ document.getElementById('moexStocksSearch')?.addEventListener('input', (e) => {
   ));
 });
 
-// Обработчики периодов и кнопки "назад"
+// Обработчики периодов и кнопки "назад" для российской акции
 document.querySelectorAll('#moexStockPeriods .period-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('#moexStockPeriods .period-btn').forEach(b => b.classList.remove('active'));
