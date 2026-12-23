@@ -90,10 +90,8 @@ async function fetchViaProxy(targetUrl) {
 
 async function fetchJSONViaProxy(targetUrl) {
   const text = await fetchViaProxy(targetUrl);
-  console.log('LEN:', text.length);
-  console.log('END:', text.slice(-100));
   try { return JSON.parse(text); }
-  catch (e) { throw new Error('Ответ не JSON (len=' + text.length + '): ' + text.slice(0, 100)); }
+  catch (e) { throw new Error('Ответ не JSON: ' + text.slice(0, 100)); }
 }
 
 // ============================================
@@ -945,9 +943,10 @@ let allMoexStocks = [];
 let currentMoexTicker = null;
 
 // Загрузка списка акций TQBR, сортировка по объёму торгов, топ-100.
-// iss.meta=off — убираем блок metadata; PREVPRICE надёжнее LAST (заполнен почти для всех).
+// iss.meta=off + iss.only + securities.columns — оставляем только 4 нужных поля,
+// ответ ~10-20 КБ вместо 114 КБ, обрезка исключена.
 async function loadTopStocks() {
-  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off';
+  const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=securities&securities.columns=SECID,SHORTNAME,PREVPRICE,VALTODAY';
   const data = await fetchJSONViaProxy(url);
   const cols = data.securities.columns;
   const rows = data.securities.data;
